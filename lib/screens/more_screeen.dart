@@ -1,0 +1,151 @@
+import 'package:flutter/material.dart';
+import 'package:watsapp_status_sever/screens/auto_save_screen.dart';
+import 'package:watsapp_status_sever/screens/setting_screen.dart';
+import 'package:watsapp_status_sever/utils/app_colors.dart';
+import 'package:watsapp_status_sever/utils/responsive.dart';
+import 'package:watsapp_status_sever/widgets/setting_banner_card.dart';
+import 'package:watsapp_status_sever/widgets/setting_option_tile.dart';
+
+class MoreScreen extends StatelessWidget {
+  const MoreScreen({super.key});
+
+  void _showInfoSnack(BuildContext context, String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: AppColors.surfaceLight,
+        content: Text(msg),
+        duration: const Duration(seconds: 1),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = Responsive(context);
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          r.horizontalPadding,
+          r.dp(14),
+          r.horizontalPadding,
+          r.dp(24),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Screen Title
+            Text(
+              'More',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: r.sp(26),
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
+              ),
+            ),
+            SizedBox(height: r.dp(16)),
+
+            // Top Highlight Banner
+            PromoBannerCard(
+              tag: 'PRO UNLOCK',
+              title: 'Remove Ads',
+              subtitle: 'Enjoy Status Saver without any ads',
+              icon: Icons.workspace_premium_rounded,
+              gradientColors: const [
+                Color(0xFF0D9488),
+                Color(0xFF0284C7),
+                Color(0xFF0F172A),
+              ],
+              onTap: () =>
+                  _showInfoSnack(context, 'Remove Ads / Pro plan action'),
+            ),
+            SizedBox(height: r.dp(16)),
+
+            // Grouped Menu Options Card
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.surfaceCard,
+                borderRadius: BorderRadius.circular(r.dp(20)),
+                border: Border.all(
+                  color: AppColors.border.withValues(alpha: 0.7),
+                ),
+              ),
+              child: Column(
+                children: [
+                  SettingsOptionTile(
+                    icon: Icons.autorenew_rounded,
+                    iconColor: AppColors.primary,
+                    title: 'Auto Save',
+                    subtitle: 'Save new statuses automatically',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const AutoSaveScreen()),
+                    ),
+                  ),
+                  SettingsOptionTile(
+                    icon: Icons.lock_rounded,
+                    iconColor: AppColors.vaultAmber,
+                    title: 'Private Vault',
+                    subtitle: 'Hide & protect with PIN',
+                    onTap: () => _showInfoSnack(context, 'Private Vault'),
+                  ),
+                  SettingsOptionTile(
+                    icon: Icons.text_fields_rounded,
+                    iconColor: AppColors.makerPurple,
+                    title: 'Text Status Maker',
+                    subtitle: 'Create your own status',
+                    onTap: () => _showInfoSnack(context, 'Text Status Maker'),
+                  ),
+                  SettingsOptionTile(
+                    icon: Icons.settings_rounded,
+                    iconColor: AppColors.waGreen,
+                    title: 'Settings',
+                    subtitle: 'Storage, folder access & more',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                    ),
+                  ),
+                  SettingsOptionTile(
+                    icon: Icons.support_agent_rounded,
+                    iconColor: AppColors.savedBlue,
+                    title: 'Help & Support',
+                    subtitle: 'Contact us by email',
+                    onTap: () => _showInfoSnack(context, 'Help & Support'),
+                  ),
+                  SettingsOptionTile(
+                    icon: Icons.star_border_rounded,
+                    iconColor: AppColors.vaultAmber,
+                    title: 'Rate Us',
+                    subtitle: 'Share your experience on Google Play',
+                    onTap: () => _showInfoSnack(context, 'Rate Us'),
+                  ),
+                  SettingsOptionTile(
+                    icon: Icons.apps_rounded,
+                    iconColor: AppColors.secondary,
+                    title: 'More Apps',
+                    subtitle: 'Explore more apps from our studio',
+                    onTap: () => _showInfoSnack(context, 'More Apps'),
+                  ),
+                  SettingsOptionTile(
+                    icon: Icons.share_rounded,
+                    iconColor: AppColors.waBusinessTeal,
+                    title: 'Share App',
+                    subtitle: 'Tell your friends',
+                    onTap: () => _showInfoSnack(context, 'Share App'),
+                  ),
+                  SettingsOptionTile(
+                    icon: Icons.shield_outlined,
+                    iconColor: AppColors.primary,
+                    title: 'Privacy Policy',
+                    subtitle: 'How we handle your data',
+                    onTap: () => _showInfoSnack(context, 'Privacy Policy'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
