@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:watsapp_status_sever/models/status_editro_data.dart';
 import 'package:watsapp_status_sever/models/status_template.dart';
 import 'package:watsapp_status_sever/services/status_export_service.dart';
+import 'package:watsapp_status_sever/services/whatsapp_target_service.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/widgets/status_editor_panel.dart';
 import 'package:watsapp_status_sever/widgets/status_preview_card.dart';
+import 'package:watsapp_status_sever/widgets/whatsapp_status_sheet.dart';
 
 class CreateStatusScreen extends StatefulWidget {
   final StatusTemplate? initialTemplate;
@@ -20,6 +21,7 @@ class CreateStatusScreen extends StatefulWidget {
 class _CreateStatusScreenState extends State<CreateStatusScreen> {
   final GlobalKey _previewKey = GlobalKey();
   final StatusExportService _export = StatusExportService();
+  final WhatsAppTargetService _whatsAppTargetService = WhatsAppTargetService();
 
   late final TextEditingController _controller;
   StatusEditorTab _activeTab = StatusEditorTab.text;
@@ -65,9 +67,7 @@ class _CreateStatusScreenState extends State<CreateStatusScreen> {
     return box.localToGlobal(Offset.zero) & box.size;
   }
 
-  Future<void> _runExport(
-    Future<StatusExportResult> Function() action,
-  ) async {
+  Future<void> _runExport(Future<StatusExportResult> Function() action) async {
     if (_busy) return;
     if (_controller.text.trim().isEmpty) {
       _msg('Write some text first');
@@ -76,6 +76,68 @@ class _CreateStatusScreenState extends State<CreateStatusScreen> {
 
     setState(() => _busy = true);
     final result = await action();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _msg(result.message);
+  }
+
+  Future<void> _postStatus() async {
+    if (_busy) return;
+    if (_controller.text.trim().isEmpty) {
+      _msg('Write some text first');
+      return;
+    }
+
+    setState(() => _busy = true);
+    late final List<WhatsAppTarget> targets;
+    try {
+      targets = await _whatsAppTargetService.getInstalledTargets();
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Could not check installed WhatsApp apps: $error\n$stackTrace',
+      );
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _msg(
+        error is UnsupportedError
+            ? 'Posting to WhatsApp is available on Android only.'
+            : 'Could not check installed WhatsApp apps.',
+      );
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+
+    if (targets.isEmpty) {
+      _msg(
+        'WhatsApp is not installed. Install WhatsApp or WhatsApp Business to post a status.',
+      );
+      return;
+    }
+
+    final target = await showModalBottomSheet<WhatsAppTarget>(
+      context: context,
+      backgroundColor: AppColors.scaffoldBg,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(Responsive(context).dp(20)),
+        ),
+      ),
+      builder: (sheetContext) => WhatsAppStatusSheet(
+        targets: targets,
+        onSelected: (target) => Navigator.of(sheetContext).pop(target),
+      ),
+    );
+    if (!mounted || target == null) return;
+
+    setState(() => _busy = true);
+    final result = await _export.postPreviewToWhatsApp(
+      _previewKey,
+      target: target,
+      pixelRatio: MediaQuery.devicePixelRatioOf(context),
+    );
     if (!mounted) return;
     setState(() => _busy = false);
     _msg(result.message);
@@ -169,14 +231,7 @@ class _CreateStatusScreenState extends State<CreateStatusScreen> {
                   shareOrigin: _shareOrigin(),
                 ),
               ),
-              onPost: () => _runExport(
-                () => _export.sharePreview(
-                  _previewKey,
-                  pixelRatio: MediaQuery.devicePixelRatioOf(context),
-                  shareOrigin: _shareOrigin(),
-                  postToWhatsApp: true,
-                ),
-              ),
+              onPost: _postStatus,
             ),
           ],
         ),

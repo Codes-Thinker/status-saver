@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:watsapp_status_sever/providers/status_provider.dart';
 import 'package:watsapp_status_sever/screens/storage_cleanup.dart';
+import 'package:watsapp_status_sever/services/app_storage_service.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/widgets/setting_widgets.dart';
@@ -12,10 +15,88 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  final AppStorageService _storageService = AppStorageService();
+
   bool _saveToGallery = true;
-  bool _waConnected = false;
-  bool _waBizConnected = false;
-  String _storageSummary = '2.4 MB used • Clear cache & saved files';
+  bool _settingsLoaded = false;
+  bool _updatingAutoSave = false;
+  String _storageSummary = 'Calculating storage...';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
+  }
+
+  Future<void> _loadSettings() async {
+    try {
+      final enabled = await _storageService.getAutoSaveEnabled();
+      if (mounted) setState(() => _saveToGallery = enabled);
+    } catch (error, stackTrace) {
+      debugPrint('Could not load auto-save setting: $error\n$stackTrace');
+      if (mounted) _showSnack('Could not load the Save to Gallery setting.');
+    } finally {
+      if (mounted) setState(() => _settingsLoaded = true);
+    }
+
+    await _refreshStorageSummary();
+  }
+
+  Future<void> _refreshStorageSummary() async {
+    try {
+      final usage = await _storageService.getStorageUsage();
+      if (!mounted) return;
+      setState(() {
+        _storageSummary =
+            '${AppStorageService.formatBytes(usage.totalBytes)} used • '
+            '${AppStorageService.formatBytes(usage.savedMediaBytes)} saved • '
+            '${AppStorageService.formatBytes(usage.cacheBytes)} cache';
+      });
+    } catch (error, stackTrace) {
+      debugPrint('Could not calculate app storage: $error\n$stackTrace');
+      if (!mounted) return;
+      setState(() => _storageSummary = 'Storage usage unavailable');
+      _showSnack('Could not calculate app storage.');
+    }
+  }
+
+  Future<void> _setAutoSaveEnabled(bool enabled) async {
+    if (!_settingsLoaded || _updatingAutoSave) return;
+
+    final previousValue = _saveToGallery;
+    setState(() {
+      _saveToGallery = enabled;
+      _updatingAutoSave = true;
+    });
+
+    try {
+      await _storageService.setAutoSaveEnabled(enabled);
+      if (!mounted) return;
+      setState(() => _updatingAutoSave = false);
+      _showSnack(
+        enabled ? 'Save to Gallery enabled' : 'Save to Gallery disabled',
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Could not save auto-save setting: $error\n$stackTrace');
+      if (!mounted) return;
+      setState(() {
+        _saveToGallery = previousValue;
+        _updatingAutoSave = false;
+      });
+      _showSnack('Could not save this setting.');
+    }
+  }
+
+  Future<void> _openStorageCleanup() async {
+    final statusProvider = context.read<StatusProvider>();
+    await showStorageCleanupSheet(
+      context,
+      storageService: _storageService,
+      onSavedMediaCleared: statusProvider.clearSavedStatuses,
+    );
+    if (!mounted) return;
+    await _refreshStorageSummary();
+  }
 
   void _showSnack(String message) {
     if (!mounted) return;
@@ -71,48 +152,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: Icons.photo_library_outlined,
                 accentColor: AppColors.primary,
                 title: 'Save to Gallery',
-                subtitle: 'Show saved statuses in Gallery',
+                subtitle: 'Automatically export saved statuses to Gallery',
                 value: _saveToGallery,
-                onChanged: (val) {
-                  setState(() => _saveToGallery = val);
-                  _showSnack(
-                    val
-                        ? 'Save to Gallery enabled'
-                        : 'Save to Gallery disabled',
-                  );
-                },
+                enabled: _settingsLoaded && !_updatingAutoSave,
+                onChanged: _setAutoSaveEnabled,
               ),
-              SizedBox(height: r.dp(10)),
-              SettingsNavTile(
-                icon: Icons.folder_open_rounded,
-                accentColor: AppColors.waGreen,
-                badgeText: _waConnected ? 'ACTIVE' : 'SETUP',
-                title: 'WhatsApp Access',
-                subtitle: _waConnected ? 'Connected' : 'Not connected',
-                subtitleColor: _waConnected
-                    ? AppColors.waGreen
-                    : AppColors.vaultAmber,
-                onTap: () {
-                  setState(() => _waConnected = !_waConnected);
-                  _showSnack('WhatsApp folder access updated');
-                },
-              ),
-              SizedBox(height: r.dp(10)),
-              SettingsNavTile(
-                icon: Icons.business_center_outlined,
-                accentColor: AppColors.waBusinessTeal,
-                badgeText: _waBizConnected ? 'ACTIVE' : 'SETUP',
-                title: 'WhatsApp Business Access',
-                subtitle: _waBizConnected ? 'Connected' : 'Not connected',
-                subtitleColor: _waBizConnected
-                    ? AppColors.waBusinessTeal
-                    : AppColors.vaultAmber,
-                onTap: () {
-                  setState(() => _waBizConnected = !_waBizConnected);
-                  _showSnack('WhatsApp Business folder access updated');
-                },
-              ),
-
               SizedBox(height: r.dp(10)),
               const SettingsGroupLabel(title: 'Data & Privacy'),
               SettingsNavTile(
@@ -120,7 +164,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 accentColor: AppColors.savedBlue,
                 title: 'Storage',
                 subtitle: _storageSummary,
-                onTap: () => showStorageCleanupSheet(context),
+                onTap: _openStorageCleanup,
               ),
               SizedBox(height: r.dp(10)),
               SettingsNavTile(

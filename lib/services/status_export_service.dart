@@ -1,11 +1,16 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gal/gal.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:watsapp_status_sever/models/status_item.dart';
+import 'package:watsapp_status_sever/services/whatsapp_target_service.dart';
 
 class StatusExportResult {
   final bool ok;
@@ -16,13 +21,157 @@ class StatusExportResult {
 
 class StatusExportService {
   static const String albumName = 'Status Saver';
+  static const String _exportedFilesKey = 'gallery_exported_statuses_v1';
+
+  final FlutterSecureStorage _secureStorage;
+  final WhatsAppTargetService _whatsAppTargetService = WhatsAppTargetService();
+
+  StatusExportService({FlutterSecureStorage? secureStorage})
+    : _secureStorage = secureStorage ?? const FlutterSecureStorage();
+
+  Future<StatusExportResult> postPreviewToWhatsApp(
+    GlobalKey boundaryKey, {
+    required WhatsAppTarget target,
+    double pixelRatio = 3,
+  }) async {
+    try {
+      final file = await _captureToTempFile(
+        boundaryKey,
+        pixelRatio: pixelRatio,
+      );
+      if (file == null) {
+        return const StatusExportResult(
+          ok: false,
+          message: 'Could not capture the status. Try again.',
+        );
+      }
+
+      await _whatsAppTargetService.shareFileToTarget(
+        packageName: target.packageName,
+        filePath: file.path,
+        mimeType: 'image/png',
+      );
+      return StatusExportResult(
+        ok: true,
+        message: 'Opened ${target.name}. Choose My Status to continue.',
+      );
+    } on PlatformException catch (error, stackTrace) {
+      debugPrint('Could not open WhatsApp target: $error\n$stackTrace');
+      return StatusExportResult(
+        ok: false,
+        message: _whatsAppErrorMessage(error),
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Could not post status to WhatsApp: $error\n$stackTrace');
+      return const StatusExportResult(
+        ok: false,
+        message: 'Could not open the selected WhatsApp app.',
+      );
+    }
+  }
+
+  Future<StatusExportResult> saveStatus(StatusItem item) async {
+    try {
+      final file = File(item.path);
+      if (!await file.exists() || await file.length() == 0) {
+        return const StatusExportResult(
+          ok: false,
+          message: 'This status is no longer available.',
+        );
+      }
+
+      final fingerprint = await _fileFingerprint(file);
+      try {
+        if ((await _readExportedFiles()).contains(fingerprint)) {
+          return const StatusExportResult(
+            ok: true,
+            message: 'Already saved to Gallery',
+          );
+        }
+      } catch (error, stackTrace) {
+        debugPrint(
+          'Could not check previous gallery saves: $error\n$stackTrace',
+        );
+      }
+
+      var hasPermission = await Gal.hasPermission(toAlbum: true);
+      if (!hasPermission) {
+        hasPermission = await Gal.requestPermission(toAlbum: true);
+      }
+      if (!hasPermission) {
+        return const StatusExportResult(
+          ok: false,
+          message: 'Gallery permission was denied.',
+        );
+      }
+
+      if (item.type == MediaType.photo) {
+        await Gal.putImage(item.path, album: albumName);
+      } else {
+        await Gal.putVideo(item.path, album: albumName);
+      }
+
+      try {
+        await _rememberExportedFile(fingerprint);
+      } catch (error, stackTrace) {
+        debugPrint('Could not record gallery save: $error\n$stackTrace');
+      }
+      return const StatusExportResult(ok: true, message: 'Saved to gallery');
+    } on GalException catch (error) {
+      return StatusExportResult(ok: false, message: _galMessage(error));
+    } catch (error, stackTrace) {
+      debugPrint('Could not save status to gallery: $error\n$stackTrace');
+      return const StatusExportResult(
+        ok: false,
+        message: 'Could not save this status.',
+      );
+    }
+  }
+
+  Future<StatusExportResult> shareStatus(StatusItem item) async {
+    try {
+      final file = File(item.path);
+      if (!await file.exists() || await file.length() == 0) {
+        return const StatusExportResult(
+          ok: false,
+          message: 'This status is no longer available.',
+        );
+      }
+
+      final result = await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile(
+              item.path,
+              mimeType: item.type == MediaType.photo ? 'image/*' : 'video/*',
+              name: item.fileName,
+            ),
+          ],
+          title: 'Share status',
+        ),
+      );
+      if (result.status == ShareResultStatus.dismissed) {
+        return const StatusExportResult(ok: false, message: 'Share cancelled');
+      }
+      return const StatusExportResult(ok: true, message: 'Ready to share');
+    } catch (error, stackTrace) {
+      debugPrint('Could not share status: $error\n$stackTrace');
+      return const StatusExportResult(
+        ok: false,
+        message: 'Could not share this status.',
+      );
+    }
+  }
 
   Future<StatusExportResult> savePreview(
     GlobalKey boundaryKey, {
     double pixelRatio = 3,
   }) async {
     try {
-      final file = await _captureToTempFile(boundaryKey, pixelRatio: pixelRatio);
+      final file = await _captureToTempFile(
+        boundaryKey,
+        pixelRatio: pixelRatio,
+      );
       if (file == null) {
         return const StatusExportResult(
           ok: false,
@@ -63,10 +212,12 @@ class StatusExportService {
     GlobalKey boundaryKey, {
     double pixelRatio = 3,
     Rect? shareOrigin,
-    bool postToWhatsApp = false,
   }) async {
     try {
-      final file = await _captureToTempFile(boundaryKey, pixelRatio: pixelRatio);
+      final file = await _captureToTempFile(
+        boundaryKey,
+        pixelRatio: pixelRatio,
+      );
       if (file == null) {
         return const StatusExportResult(
           ok: false,
@@ -76,10 +227,8 @@ class StatusExportService {
 
       final result = await SharePlus.instance.share(
         ShareParams(
-          files: [
-            XFile(file.path, mimeType: 'image/png', name: 'status.png'),
-          ],
-          title: postToWhatsApp ? 'Post to WhatsApp Status' : 'Share status',
+          files: [XFile(file.path, mimeType: 'image/png', name: 'status.png')],
+          title: 'Share status',
           sharePositionOrigin: shareOrigin,
         ),
       );
@@ -88,19 +237,11 @@ class StatusExportService {
         return const StatusExportResult(ok: false, message: 'Share cancelled');
       }
 
-      if (postToWhatsApp) {
-        return const StatusExportResult(
-          ok: true,
-          message: 'Choose WhatsApp, then tap Status',
-        );
-      }
       return const StatusExportResult(ok: true, message: 'Ready to share');
     } catch (_) {
-      return StatusExportResult(
+      return const StatusExportResult(
         ok: false,
-        message: postToWhatsApp
-            ? 'Could not open sharing for WhatsApp.'
-            : 'Could not share the status.',
+        message: 'Could not share the status.',
       );
     }
   }
@@ -112,7 +253,9 @@ class StatusExportService {
     final bytes = await _capturePng(boundaryKey, pixelRatio: pixelRatio);
     if (bytes == null || bytes.isEmpty) return null;
 
-    final dir = await getTemporaryDirectory();
+    final tempDir = await getTemporaryDirectory();
+    final dir = Directory('${tempDir.path}/status_export');
+    await dir.create(recursive: true);
     final file = File(
       '${dir.path}/status_${DateTime.now().millisecondsSinceEpoch}.png',
     );
@@ -128,11 +271,13 @@ class StatusExportService {
     if (context == null) return null;
 
     await WidgetsBinding.instance.endOfFrame;
+    if (!context.mounted) return null;
     final object = context.findRenderObject();
     if (object is! RenderRepaintBoundary) return null;
 
     if (object.debugNeedsPaint) {
       await WidgetsBinding.instance.endOfFrame;
+      if (!context.mounted) return null;
     }
 
     final ratio = pixelRatio.clamp(1.0, 3.0);
@@ -156,5 +301,53 @@ class StatusExportService {
       case GalExceptionType.unexpected:
         return 'Could not save the status.';
     }
+  }
+
+  String _whatsAppErrorMessage(PlatformException error) {
+    switch (error.code) {
+      case 'APP_NOT_INSTALLED':
+        return 'That WhatsApp app is no longer installed.';
+      case 'FILE_NOT_FOUND':
+        return 'The status image is no longer available.';
+      case 'NO_HANDLER':
+        return 'The selected WhatsApp app cannot receive this status.';
+      default:
+        return 'Could not open the selected WhatsApp app.';
+    }
+  }
+
+  Future<String> _fileFingerprint(File file) async {
+    final stat = await file.stat();
+    return '${file.absolute.path}|${stat.size}|'
+        '${stat.modified.microsecondsSinceEpoch}';
+  }
+
+  Future<Set<String>> _readExportedFiles() async {
+    final raw = await _secureStorage.read(key: _exportedFilesKey);
+    if (raw == null || raw.isEmpty) return {};
+
+    final decoded = jsonDecode(raw);
+    if (decoded is! List) {
+      throw const FormatException('Gallery save index must contain a list.');
+    }
+    return decoded.whereType<String>().toSet();
+  }
+
+  Future<void> _rememberExportedFile(String fingerprint) async {
+    final exportedFiles = await _readExportedFiles();
+    exportedFiles
+      ..remove(fingerprint)
+      ..add(fingerprint);
+
+    const maxRememberedFiles = 500;
+    final recentFiles = exportedFiles.toList();
+    if (recentFiles.length > maxRememberedFiles) {
+      recentFiles.removeRange(0, recentFiles.length - maxRememberedFiles);
+    }
+
+    await _secureStorage.write(
+      key: _exportedFilesKey,
+      value: jsonEncode(recentFiles),
+    );
   }
 }

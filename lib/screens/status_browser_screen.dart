@@ -7,6 +7,7 @@ import 'package:watsapp_status_sever/widgets/custom_button.dart';
 import 'package:watsapp_status_sever/widgets/empty_state_view.dart';
 import 'package:watsapp_status_sever/widgets/media_switcher.dart';
 import 'package:watsapp_status_sever/widgets/status_grid_item.dart';
+import 'package:watsapp_status_sever/screens/status_viewer_screen.dart';
 import '../models/status_item.dart';
 import '../providers/status_provider.dart';
 
@@ -24,6 +25,7 @@ class _StatusBrowserScreenState extends State<StatusBrowserScreen> {
 
   int _selectedTypeIndex = 0; // 0 = Photos, 1 = Videos
   bool _loading = true;
+  bool _savingSelection = false;
   bool _needsPermission = false;
   String? _statusMessage;
 
@@ -44,11 +46,15 @@ class _StatusBrowserScreenState extends State<StatusBrowserScreen> {
       _statusMessage = null;
     });
 
+    await context.read<StatusProvider>().initialize();
     final result = await _statusService.load(widget.source);
     if (!mounted) return;
 
     if (result.access == StatusAccess.granted) {
-      context.read<StatusProvider>().setSourceItems(widget.source, result.items);
+      context.read<StatusProvider>().setSourceItems(
+        widget.source,
+        result.items,
+      );
     }
 
     setState(() {
@@ -63,6 +69,19 @@ class _StatusBrowserScreenState extends State<StatusBrowserScreen> {
     await _statusService.requestAccess();
     if (!mounted) return;
     await _loadStatuses();
+  }
+
+  String _saveResultMessage(SaveStatusesResult result) {
+    if (result.savedCount == 0) return 'Could not save selected statuses.';
+    final label = result.savedCount == 1 ? 'status' : 'statuses';
+    var message = '${result.savedCount} $label saved!';
+    if (result.galleryFailures > 0) {
+      message += ' ${result.galleryFailures} could not be exported to Gallery.';
+    }
+    if (result.saveFailures > 0) {
+      message += ' ${result.saveFailures} could not be saved.';
+    }
+    return message;
   }
 
   void _showSnack(BuildContext context, String msg) {
@@ -190,9 +209,11 @@ class _StatusBrowserScreenState extends State<StatusBrowserScreen> {
                                 if (isSelectionMode) {
                                   statusProvider.toggleSelection(item.id);
                                 } else {
-                                  _showSnack(
+                                  openStatusViewer(
                                     context,
-                                    'Preview: ${item.fileName}',
+                                    item: item,
+                                    statuses: items,
+                                    initialIndex: index,
                                   );
                                 }
                               },
@@ -203,15 +224,31 @@ class _StatusBrowserScreenState extends State<StatusBrowserScreen> {
                 if (isSelectionMode) ...[
                   SizedBox(height: r.dp(12)),
                   PrimaryActionButton(
-                    label: 'Save ($selectedCount)',
+                    label: _savingSelection
+                        ? 'Saving...'
+                        : 'Save ($selectedCount)',
                     icon: Icons.download_rounded,
-                    onPressed: () {
-                      final count = selectedCount;
-                      statusProvider.saveSelectedStatuses();
-                      _showSnack(
-                        context,
-                        '$count ${count == 1 ? 'status' : 'statuses'} saved!',
-                      );
+                    onPressed: () async {
+                      if (_savingSelection) return;
+                      setState(() => _savingSelection = true);
+                      try {
+                        final result = await statusProvider
+                            .saveSelectedStatuses();
+                        if (!mounted || !context.mounted) return;
+                        setState(() => _savingSelection = false);
+                        _showSnack(context, _saveResultMessage(result));
+                      } catch (error, stackTrace) {
+                        debugPrint(
+                          'Could not save selected statuses: '
+                          '$error\n$stackTrace',
+                        );
+                        if (!mounted || !context.mounted) return;
+                        setState(() => _savingSelection = false);
+                        _showSnack(
+                          context,
+                          'Could not save selected statuses.',
+                        );
+                      }
                     },
                   ),
                 ],

@@ -5,8 +5,10 @@ import 'package:watsapp_status_sever/models/banner_data.dart';
 import 'package:watsapp_status_sever/models/status_item.dart';
 import 'package:watsapp_status_sever/providers/navigation_provider.dart';
 import 'package:watsapp_status_sever/screens/status_browser_screen.dart';
+import 'package:watsapp_status_sever/screens/status_text_maker.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
+import 'package:watsapp_status_sever/widgets/privacy_vault_screen.dart';
 import 'package:watsapp_status_sever/widgets/setting_banner_card.dart';
 
 class HomeTopCard extends StatefulWidget {
@@ -52,11 +54,13 @@ class _HomeTopCardState extends State<HomeTopCard> {
       icon: Icons.edit_note_rounded,
       gradientColors: const [Color(0xFFF59E0B), Color(0xFFFB923C)],
       onTap: (context, _) {
-        if (widget.onMakerTap != null) {
-          widget.onMakerTap!();
-        } else {
-          _defaultSnack(context, 'Text Status Maker');
-        }
+        widget.onMakerTap?.call();
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) =>
+                const TextStatusMakerScreen(), // apni maker screen ka naam
+          ),
+        );
       },
     ),
     // 3. Private & Secure Vault (Indigo -> Soft Violet)
@@ -67,11 +71,10 @@ class _HomeTopCardState extends State<HomeTopCard> {
       icon: Icons.lock_person_rounded,
       gradientColors: const [Color(0xFF6366F1), Color(0xFFA78BFA)],
       onTap: (context, _) {
-        if (widget.onVaultTap != null) {
-          widget.onVaultTap!();
-        } else {
-          _defaultSnack(context, 'Private Vault');
-        }
+        widget.onVaultTap?.call();
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const PrivacyVaultScreen()));
       },
     ),
     // 4. Organize Downloads (Sky Blue -> Cyan)

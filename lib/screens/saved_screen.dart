@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart'; 
+import 'package:provider/provider.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/widgets/empty_state_view.dart';
 import 'package:watsapp_status_sever/widgets/media_switcher.dart';
 import 'package:watsapp_status_sever/widgets/saved_media_tile.dart';
+import 'package:watsapp_status_sever/screens/status_viewer_screen.dart';
 import '../models/status_item.dart';
 import '../providers/status_provider.dart';
 
@@ -28,6 +29,16 @@ class _SavedScreenState extends State<SavedScreen> {
     );
   }
 
+  Future<void> _moveToVault(StatusProvider provider, StatusItem item) async {
+    try {
+      await provider.moveToVault(item.id);
+      if (mounted) _showSnack('Moved to Private Vault');
+    } catch (error, stackTrace) {
+      debugPrint('Could not move status to vault: $error\n$stackTrace');
+      if (mounted) _showSnack('Could not move ${item.fileName} to the vault.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
@@ -49,27 +60,15 @@ class _SavedScreenState extends State<SavedScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                IconButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: Icon(
-                    Icons.arrow_back_rounded,
-                    color: AppColors.textPrimary,
-                    size: r.dp(22),
-                  ),
-                ),
-                SizedBox(width: r.dp(6)),
-                Text(
-                  'Saved Media',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: r.sp(18),
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ), 
+            SizedBox(width: r.dp(6)),
+            Text(
+              'Saved Media',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: r.sp(24),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             SizedBox(height: r.dp(4)),
             Text(
               'Share, favorite or move to vault with one tap',
@@ -106,24 +105,54 @@ class _SavedScreenState extends State<SavedScreen> {
                         final item = items[index];
                         return SavedMediaTile(
                           item: item,
-                          onTap: () => _showSnack('Preview: ${item.fileName}'),
+                          onTap: () => openStatusViewer(
+                            context,
+                            item: item,
+                            statuses: items,
+                            initialIndex: index,
+                          ),
                           onShare: () =>
                               _showSnack('Sharing ${item.fileName}...'),
-                          onFavorite: () {
-                            statusProvider.toggleFavorite(item.id);
-                            _showSnack(
-                              item.isFavorite
-                                  ? 'Added to Favorites'
-                                  : 'Removed from Favorites',
-                            );
+                          onFavorite: () async {
+                            try {
+                              final isFavorite = await statusProvider
+                                  .toggleFavorite(item.id);
+                              if (mounted) {
+                                _showSnack(
+                                  isFavorite
+                                      ? 'Added to Favorites'
+                                      : 'Removed from Favorites',
+                                );
+                              }
+                            } catch (error, stackTrace) {
+                              debugPrint(
+                                'Could not update favorite status: '
+                                '$error\n$stackTrace',
+                              );
+                              if (mounted) {
+                                _showSnack('Could not update favorites.');
+                              }
+                            }
                           },
-                          onMoveToVault: () {
-                            statusProvider.moveToVault(item.id);
-                            _showSnack('Moved to Private Vault');
-                          },
-                          onDelete: () {
-                            statusProvider.deleteSaved(item.id);
-                            _showSnack('Deleted ${item.fileName}');
+                          onMoveToVault: () =>
+                              _moveToVault(statusProvider, item),
+                          onDelete: () async {
+                            try {
+                              await statusProvider.deleteSaved(item.id);
+                              if (mounted) {
+                                _showSnack('Deleted ${item.fileName}');
+                              }
+                            } catch (error, stackTrace) {
+                              debugPrint(
+                                'Could not delete saved status: '
+                                '$error\n$stackTrace',
+                              );
+                              if (mounted) {
+                                _showSnack(
+                                  'Could not delete ${item.fileName}.',
+                                );
+                              }
+                            }
                           },
                         );
                       },

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:watsapp_status_sever/models/status_item.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
+import 'package:watsapp_status_sever/screens/status_viewer_screen.dart';
 import 'package:watsapp_status_sever/widgets/empty_state_view.dart';
 import 'package:watsapp_status_sever/widgets/saved_media_tile.dart';
 import '../providers/status_provider.dart';
@@ -17,6 +19,22 @@ class FavoritesScreen extends StatelessWidget {
         duration: const Duration(seconds: 1),
       ),
     );
+  }
+
+  Future<void> _moveToVault(
+    BuildContext context,
+    StatusProvider provider,
+    StatusItem item,
+  ) async {
+    try {
+      await provider.moveToVault(item.id);
+      if (context.mounted) _showSnack(context, 'Moved to Private Vault');
+    } catch (error, stackTrace) {
+      debugPrint('Could not move status to vault: $error\n$stackTrace');
+      if (context.mounted) {
+        _showSnack(context, 'Could not move ${item.fileName} to the vault.');
+      }
+    }
   }
 
   @override
@@ -96,27 +114,59 @@ class FavoritesScreen extends StatelessWidget {
                         color: AppColors.border.withValues(alpha: 0.45),
                         height: 1,
                       ),
-                      itemBuilder: (context, index) {
+                      itemBuilder: (itemContext, index) {
                         final item = favorites[index];
                         return SavedMediaTile(
                           item: item,
-                          onTap: () =>
-                              _showSnack(context, 'Preview: ${item.fileName}'),
+                          onTap: () => openStatusViewer(
+                            itemContext,
+                            item: item,
+                            statuses: favorites,
+                            initialIndex: index,
+                          ),
                           onShare: () => _showSnack(
-                            context,
+                            itemContext,
                             'Sharing ${item.fileName}...',
                           ),
-                          onFavorite: () {
-                            statusProvider.toggleFavorite(item.id);
-                            _showSnack(context, 'Removed from Favorites');
+                          onFavorite: () async {
+                            try {
+                              await statusProvider.toggleFavorite(item.id);
+                              if (context.mounted) {
+                                _showSnack(context, 'Removed from Favorites');
+                              }
+                            } catch (error, stackTrace) {
+                              debugPrint(
+                                'Could not remove favorite: '
+                                '$error\n$stackTrace',
+                              );
+                              if (context.mounted) {
+                                _showSnack(
+                                  context,
+                                  'Could not update favorites.',
+                                );
+                              }
+                            }
                           },
-                          onMoveToVault: () {
-                            statusProvider.moveToVault(item.id);
-                            _showSnack(context, 'Moved to Private Vault');
-                          },
-                          onDelete: () {
-                            statusProvider.deleteSaved(item.id);
-                            _showSnack(context, 'Deleted ${item.fileName}');
+                          onMoveToVault: () =>
+                              _moveToVault(context, statusProvider, item),
+                          onDelete: () async {
+                            try {
+                              await statusProvider.deleteSaved(item.id);
+                              if (context.mounted) {
+                                _showSnack(context, 'Deleted ${item.fileName}');
+                              }
+                            } catch (error, stackTrace) {
+                              debugPrint(
+                                'Could not delete favorite: '
+                                '$error\n$stackTrace',
+                              );
+                              if (context.mounted) {
+                                _showSnack(
+                                  context,
+                                  'Could not delete ${item.fileName}.',
+                                );
+                              }
+                            }
                           },
                         );
                       },

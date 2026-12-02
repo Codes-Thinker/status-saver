@@ -25,7 +25,10 @@ class _HomeScreenState extends State<HomeScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         backgroundColor: AppColors.surfaceLight,
-        content: Text('$label coming up next!'),
+        content: Text(
+          '$label coming up next!',
+          style: TextStyle(color: AppColors.textPrimary),
+        ),
         duration: const Duration(seconds: 1),
       ),
     );
@@ -85,7 +88,6 @@ class _HomeScreenState extends State<HomeScreen> {
             // Top Auto-Animating Cards
             HomeTopCard(
               onVaultTap: () => _showPlaceholderSnack('Private Vault'),
-              onMakerTap: () => _showPlaceholderSnack('Text Status Maker'),
             ),
             SizedBox(height: r.dp(16)),
 
@@ -128,24 +130,24 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-                DashboardFeatureCard(
-                  variant: 2,
-                  title: 'Saved Media',
-                  subtitle: 'Your Downloads',
-                  badgeText: savedCount > 0 ? '$savedCount' : null,
-                  icon: Icons.download_rounded,
-                  accentColor: AppColors.savedBlue,
-                  onTap: () => navProvider.setIndex(1),
-                ),
-                DashboardFeatureCard(
-                  variant: 3,
-                  title: 'Favorites',
-                  subtitle: 'Starred Items',
-                  badgeText: favCount > 0 ? '$favCount' : null,
-                  icon: Icons.favorite_rounded,
-                  accentColor: AppColors.favPink,
-                  onTap: () => navProvider.setIndex(2),
-                ),
+                // DashboardFeatureCard(
+                //   variant: 2,
+                //   title: 'Saved Media',
+                //   subtitle: 'Your Downloads',
+                //   badgeText: savedCount > 0 ? '$savedCount' : null,
+                //   icon: Icons.download_rounded,
+                //   accentColor: AppColors.savedBlue,
+                //   onTap: () => navProvider.setIndex(1),
+                // ),
+                // DashboardFeatureCard(
+                //   variant: 3,
+                //   title: 'Favorites',
+                //   subtitle: 'Starred Items',
+                //   badgeText: favCount > 0 ? '$favCount' : null,
+                //   icon: Icons.favorite_rounded,
+                //   accentColor: AppColors.favPink,
+                //   onTap: () => navProvider.setIndex(2),
+                // ),
                 DashboardFeatureCard(
                   variant: 4,
                   title: 'Private Vault',

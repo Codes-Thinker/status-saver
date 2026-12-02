@@ -5,7 +5,8 @@ enum StatusSource { whatsapp, whatsappBusiness }
 class StatusItem {
   final String id;
   final String fileName;
-  final String path; // Baad mein real storage path ya network URL
+  String path;
+  final String sourcePath;
   final MediaType type;
   final StatusSource source;
   final String date;
@@ -19,6 +20,7 @@ class StatusItem {
     required this.id,
     required this.fileName,
     required this.path,
+    String? sourcePath,
     required this.type,
     required this.source,
     required this.date,
@@ -27,5 +29,5 @@ class StatusItem {
     this.isSaved = false,
     this.isFavorite = false,
     this.isInVault = false,
-  });
+  }) : sourcePath = sourcePath ?? path;
 }

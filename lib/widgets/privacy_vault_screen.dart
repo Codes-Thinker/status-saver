@@ -1,11 +1,15 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:watsapp_status_sever/functions/vault_media_item.dart';
+import 'package:watsapp_status_sever/providers/status_provider.dart';
 import 'package:watsapp_status_sever/screens/setup_pin_screen.dart';
 import 'package:watsapp_status_sever/screens/unlock_vault_screen.dart';
 import 'package:watsapp_status_sever/services/vault_services.dart';
+import 'package:watsapp_status_sever/screens/status_viewer_screen.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
+import 'package:watsapp_status_sever/utils/vault_status_mapper.dart';
 import 'package:watsapp_status_sever/widgets/vault_empty_state.dart';
 
 class PrivacyVaultScreen extends StatefulWidget {
@@ -113,11 +117,33 @@ class _PrivacyVaultScreenState extends State<PrivacyVaultScreen> {
     await _startVaultFlow();
   }
 
-  Future<void> _deleteItem(VaultMediaItem item) async {
-    await _vaultService.deleteVaultItem(item.id);
-    final items = await _vaultService.loadVaultItems();
-    if (!mounted) return;
-    setState(() => _items = items);
+  Future<void> _restoreItem(VaultMediaItem item) async {
+    try {
+      final restored = await _vaultService.restoreVaultItem(item.id);
+      if (!mounted) return;
+
+      final galleryResult = await context
+          .read<StatusProvider>()
+          .restoreFromVault(vaultItemToStatusItem(restored, isInVault: false));
+      if (!mounted) return;
+      setState(() {
+        _items = _items.where((current) => current.id != item.id).toList();
+      });
+      final message = galleryResult == null
+          ? 'Moved back to Saved Media'
+          : galleryResult.ok
+          ? 'Moved back to Saved Media and Gallery'
+          : 'Moved back, but could not save to Gallery';
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    } catch (error, stackTrace) {
+      debugPrint('Could not restore vault item: $error\n$stackTrace');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not restore ${item.fileName}.')),
+      );
+    }
   }
 
   @override
@@ -162,6 +188,7 @@ class _PrivacyVaultScreenState extends State<PrivacyVaultScreen> {
       return const VaultEmptyState();
     }
 
+    final statuses = _items.map(vaultItemToStatusItem).toList();
     return GridView.builder(
       padding: EdgeInsets.all(r.horizontalPadding),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -175,33 +202,57 @@ class _PrivacyVaultScreenState extends State<PrivacyVaultScreen> {
         return Stack(
           fit: StackFit.expand,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(r.dp(12)),
-              child: item.type == VaultMediaType.image
-                  ? Image.file(File(item.filePath), fit: BoxFit.cover)
-                  : Container(
-                      color: AppColors.surfaceCard,
-                      child: const Icon(
-                        Icons.videocam_rounded,
-                        color: AppColors.primary,
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => openStatusViewer(
+                context,
+                item: statuses[index],
+                statuses: statuses,
+                initialIndex: index,
+                titleOverride: 'Private Vault',
+                showActions: false,
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(r.dp(12)),
+                child: item.type == VaultMediaType.image
+                    ? Image.file(
+                        File(item.filePath),
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          color: AppColors.surfaceCard,
+                          child: const Icon(
+                            Icons.broken_image_outlined,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      )
+                    : Container(
+                        color: AppColors.surfaceCard,
+                        child: const Icon(
+                          Icons.videocam_rounded,
+                          color: AppColors.primary,
+                        ),
                       ),
-                    ),
+              ),
             ),
             Positioned(
               top: r.dp(4),
               right: r.dp(4),
-              child: InkWell(
-                onTap: () => _deleteItem(item),
-                child: Container(
-                  padding: EdgeInsets.all(r.dp(4)),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.55),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.delete_outline_rounded,
-                    color: Colors.white,
-                    size: 16,
+              child: Tooltip(
+                message: 'Move back to Saved Media',
+                child: InkWell(
+                  onTap: () => _restoreItem(item),
+                  child: Container(
+                    padding: EdgeInsets.all(r.dp(4)),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.55),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.undo_rounded,
+                      color: Colors.white,
+                      size: 16,
+                    ),
                   ),
                 ),
               ),

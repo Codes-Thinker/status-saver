@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
+
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:watsapp_status_sever/functions/vault_media_item.dart';
+import 'package:watsapp_status_sever/models/status_item.dart';
 
 class PinVerifyResult {
   final bool isUnlocked;
@@ -35,10 +37,14 @@ class VaultService {
 
   final FlutterSecureStorage _secureStorage;
   final Random _random;
+  final Directory? supportDirectory;
 
-  VaultService({FlutterSecureStorage? secureStorage, Random? random})
-    : _secureStorage = secureStorage ?? const FlutterSecureStorage(),
-      _random = random ?? Random.secure();
+  VaultService({
+    FlutterSecureStorage? secureStorage,
+    Random? random,
+    this.supportDirectory,
+  }) : _secureStorage = secureStorage ?? const FlutterSecureStorage(),
+       _random = random ?? Random.secure();
 
   static bool isValidFourDigitPin(String pin) {
     return RegExp(r'^\d{4}$').hasMatch(pin);
@@ -152,7 +158,7 @@ class VaultService {
   }
 
   Future<Directory> getVaultDirectory() async {
-    final baseDir = await getApplicationSupportDirectory();
+    final baseDir = await _getSupportDirectory();
     final vaultDir = Directory('${baseDir.path}/$_vaultFolderName');
     if (!await vaultDir.exists()) {
       await vaultDir.create(recursive: true);
@@ -162,64 +168,162 @@ class VaultService {
 
   Future<List<VaultMediaItem>> loadVaultItems() async {
     try {
-      final file = await _indexFile();
-      if (!await file.exists()) return [];
-      final raw = await file.readAsString();
-      if (raw.trim().isEmpty) return [];
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      final items = decoded
-          .map((e) => VaultMediaItem.fromJson(e as Map<String, dynamic>))
-          .where((item) => File(item.filePath).existsSync())
-          .toList();
-      if (items.length != decoded.length) {
-        await _saveIndex(items);
-      }
-      return items;
-    } catch (_) {
+      return await _readVaultItems();
+    } catch (error, stackTrace) {
+      debugPrint('Could not load vault items: $error\n$stackTrace');
       return [];
     }
+  }
+
+  Future<VaultMediaItem> addStatusToVault(StatusItem status) {
+    return _addFileToVault(
+      sourceFile: File(status.path),
+      type: status.type == MediaType.video
+          ? VaultMediaType.video
+          : VaultMediaType.image,
+      sourceStatusId: status.id,
+      source: status.source,
+      statusDate: status.date,
+      isFavorite: status.isFavorite,
+    );
   }
 
   Future<VaultMediaItem> moveFileToVault({
     required File sourceFile,
     required VaultMediaType type,
+  }) {
+    return _addFileToVault(sourceFile: sourceFile, type: type);
+  }
+
+  Future<VaultMediaItem> _addFileToVault({
+    required File sourceFile,
+    required VaultMediaType type,
+    String? sourceStatusId,
+    StatusSource? source,
+    String? statusDate,
+    bool isFavorite = false,
   }) async {
+    final current = await _readVaultItems();
+    if (sourceStatusId != null) {
+      for (final item in current) {
+        if (item.sourceStatusId == sourceStatusId) return item;
+      }
+    }
+
     if (!await sourceFile.exists()) {
-      throw const FileSystemException('Selected file does not exist.');
+      throw const FileSystemException('Selected status file does not exist.');
+    }
+    final sourceStat = await sourceFile.stat();
+    if (sourceStat.size <= 0) {
+      throw const FileSystemException('Selected status file is empty.');
     }
 
     final vaultDir = await getVaultDirectory();
     final id =
         '${DateTime.now().microsecondsSinceEpoch}_${_random.nextInt(9999)}';
     final originalName = sourceFile.uri.pathSegments.last;
+    if (originalName.isEmpty) {
+      throw const FileSystemException('Selected status has no file name.');
+    }
     final safeName = '${id}_$originalName';
     final destFile = File('${vaultDir.path}/$safeName');
 
-    await sourceFile.copy(destFile.path);
-    if (await sourceFile.exists()) {
-      try {
-        await sourceFile.delete();
-      } catch (_) {}
+    try {
+      await sourceFile.copy(destFile.path);
+      final stat = await destFile.stat();
+      final newItem = VaultMediaItem(
+        id: id,
+        fileName: originalName,
+        filePath: destFile.path,
+        type: type,
+        addedAt: DateTime.now(),
+        sizeBytes: stat.size,
+        sourceStatusId: sourceStatusId,
+        source: source,
+        statusDate: statusDate,
+        isFavorite: isFavorite,
+      );
+
+      current.insert(0, newItem);
+      await _saveIndex(current);
+      return newItem;
+    } catch (_) {
+      await _deleteFileSafely(destFile);
+      rethrow;
+    }
+  }
+
+  Future<VaultMediaItem> restoreVaultItem(String id) async {
+    final items = await _readVaultItems();
+    final index = items.indexWhere((item) => item.id == id);
+    if (index < 0) {
+      throw StateError('The selected item is not in the vault.');
     }
 
-    final stat = await destFile.stat();
-    final newItem = VaultMediaItem(
-      id: id,
-      fileName: originalName,
-      filePath: destFile.path,
-      type: type,
-      addedAt: DateTime.now(),
-      sizeBytes: stat.size,
-    );
+    final vaultItem = items[index];
+    final vaultFile = File(vaultItem.filePath);
+    if (!await vaultFile.exists()) {
+      throw const FileSystemException('Vault file no longer exists.');
+    }
 
-    final current = await loadVaultItems();
-    current.insert(0, newItem);
-    await _saveIndex(current);
-    return newItem;
+    final supportDir = await _getSupportDirectory();
+    final savedDir = Directory('${supportDir.path}/saved_status_media');
+    await savedDir.create(recursive: true);
+
+    final restoredName = '${vaultItem.id}_${vaultFile.uri.pathSegments.last}';
+    var restoredFile = File('${savedDir.path}/$restoredName');
+    if (await restoredFile.exists()) {
+      restoredFile = File(
+        '${savedDir.path}/${DateTime.now().microsecondsSinceEpoch}_$restoredName',
+      );
+    }
+    late final FileStat restoredStat;
+    try {
+      await vaultFile.copy(restoredFile.path);
+      restoredStat = await restoredFile.stat();
+      if (restoredStat.size <= 0) {
+        throw const FileSystemException('Restored status file is empty.');
+      }
+    } catch (_) {
+      await _deleteFileSafely(restoredFile);
+      rethrow;
+    }
+
+    final remaining = List<VaultMediaItem>.of(items)..removeAt(index);
+
+    try {
+      await _saveIndex(remaining);
+    } catch (_) {
+      await _deleteFileSafely(restoredFile);
+      rethrow;
+    }
+
+    try {
+      if (await vaultFile.exists()) {
+        await vaultFile.delete();
+      }
+    } catch (error, stackTrace) {
+      try {
+        await _saveIndex(items);
+      } catch (rollbackError, rollbackStackTrace) {
+        debugPrint(
+          'Could not restore vault index after file error: '
+          '$rollbackError\n$rollbackStackTrace',
+        );
+      }
+      await _deleteFileSafely(restoredFile);
+      debugPrint('Could not remove restored vault file: $error\n$stackTrace');
+      rethrow;
+    }
+
+    return vaultItem.copyWith(
+      filePath: restoredFile.path,
+      sizeBytes: restoredStat.size,
+    );
   }
 
   Future<void> deleteVaultItem(String id) async {
-    final current = await loadVaultItems();
+    final current = await _readVaultItems();
     final target = current.where((item) => item.id == id).toList();
     for (final item in target) {
       final file = File(item.filePath);
@@ -234,6 +338,59 @@ class VaultService {
   Future<File> _indexFile() async {
     final dir = await getVaultDirectory();
     return File('${dir.path}/$_indexFileName');
+  }
+
+  Future<List<VaultMediaItem>> _readVaultItems() async {
+    final file = await _indexFile();
+    if (!await file.exists()) return [];
+    final raw = await file.readAsString();
+    if (raw.trim().isEmpty) return [];
+
+    final decoded = jsonDecode(raw);
+    if (decoded is! List) {
+      throw const FormatException('Vault index must contain a list.');
+    }
+
+    final decodedItems = <VaultMediaItem>[];
+    for (final entry in decoded) {
+      if (entry is! Map<String, dynamic>) {
+        throw const FormatException('Vault index contains an invalid item.');
+      }
+      decodedItems.add(VaultMediaItem.fromJson(entry));
+    }
+
+    final items = <VaultMediaItem>[];
+    for (final item in decodedItems) {
+      if (!await _isInsideVault(item.filePath)) {
+        throw const FormatException(
+          'Vault index contains a file outside the vault folder.',
+        );
+      }
+      if (await File(item.filePath).exists()) items.add(item);
+    }
+    if (items.length != decodedItems.length) {
+      await _saveIndex(items);
+    }
+    return items;
+  }
+
+  Future<bool> _isInsideVault(String path) async {
+    final vaultPath = (await getVaultDirectory()).absolute.path;
+    final fileParent = File(path).parent.absolute.path;
+    return Platform.isWindows
+        ? vaultPath.toLowerCase() == fileParent.toLowerCase()
+        : vaultPath == fileParent;
+  }
+
+  Future<Directory> _getSupportDirectory() async =>
+      supportDirectory ?? await getApplicationSupportDirectory();
+
+  Future<void> _deleteFileSafely(File file) async {
+    try {
+      if (await file.exists()) await file.delete();
+    } catch (error, stackTrace) {
+      debugPrint('Could not clean up file ${file.path}: $error\n$stackTrace');
+    }
   }
 
   Future<void> _saveIndex(List<VaultMediaItem> items) async {

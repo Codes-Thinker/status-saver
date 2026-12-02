@@ -102,6 +102,7 @@ class SettingsSwitchTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool value;
+  final bool enabled;
   final ValueChanged<bool> onChanged;
 
   const SettingsSwitchTile({
@@ -111,6 +112,7 @@ class SettingsSwitchTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.value,
+    this.enabled = true,
     required this.onChanged,
   });
 
@@ -120,7 +122,7 @@ class SettingsSwitchTile extends StatelessWidget {
 
     return _FloatingTileShell(
       accentColor: accentColor,
-      onTap: () => onChanged(!value),
+      onTap: enabled ? () => onChanged(!value) : null,
       child: Row(
         children: [
           _TileLeadingBadge(icon: icon, accentColor: accentColor),
@@ -152,7 +154,7 @@ class SettingsSwitchTile extends StatelessWidget {
           SizedBox(width: r.dp(8)),
           Switch(
             value: value,
-            onChanged: onChanged,
+            onChanged: enabled ? onChanged : null,
             activeThumbColor: Colors.white,
             activeTrackColor: accentColor,
             inactiveThumbColor: AppColors.textSecondary,

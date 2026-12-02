@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:watsapp_status_sever/providers/statusmaker_provider.dart';
@@ -20,7 +22,13 @@ class StatusSaverApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => NavigationProvider()),
-        ChangeNotifierProvider(create: (_) => StatusProvider()),
+        ChangeNotifierProvider(
+          create: (_) {
+            final provider = StatusProvider();
+            unawaited(provider.initialize());
+            return provider;
+          },
+        ),
         ChangeNotifierProvider(create: (_) => VaultProvider()),
         ChangeNotifierProvider(create: (_) => StatusMakerProvider()),
       ],

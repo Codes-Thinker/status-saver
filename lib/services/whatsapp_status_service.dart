@@ -1,10 +1,10 @@
 import 'dart:io';
 
-import 'package:device_info_plus/device_info_plus.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:flutter/foundation.dart';
 import 'package:watsapp_status_sever/models/status_item.dart';
+import 'package:watsapp_status_sever/services/status_permission_service.dart';
 
-enum StatusAccess { granted, denied, permanentlyDenied, unsupported }
+export 'status_permission_service.dart' show StatusAccess;
 
 class StatusFolderResult {
   final List<StatusItem> items;
@@ -18,13 +18,22 @@ class StatusFolderResult {
   });
 
   bool get needsPermission =>
-      access == StatusAccess.denied ||
-      access == StatusAccess.permanentlyDenied;
+      access == StatusAccess.denied || access == StatusAccess.permanentlyDenied;
 }
 
 class WhatsAppStatusService {
-  static const List<String> _imageExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
-  static const List<String> _videoExtensions = ['.mp4', '.mkv', '.3gp', '.webm'];
+  static const List<String> _imageExtensions = [
+    '.jpg',
+    '.jpeg',
+    '.png',
+    '.webp',
+  ];
+  static const List<String> _videoExtensions = [
+    '.mp4',
+    '.mkv',
+    '.3gp',
+    '.webm',
+  ];
 
   static const List<String> _whatsAppFolders = [
     '/storage/emulated/0/WhatsApp/Media/.Statuses',
@@ -36,71 +45,44 @@ class WhatsAppStatusService {
     '/storage/emulated/0/Android/media/com.whatsapp.w4b/WhatsApp Business/Media/.Statuses',
   ];
 
-  final DeviceInfoPlugin _deviceInfo;
+  final StatusPermissionService _permissionService;
 
-  WhatsAppStatusService({DeviceInfoPlugin? deviceInfo})
-    : _deviceInfo = deviceInfo ?? DeviceInfoPlugin();
+  WhatsAppStatusService({StatusPermissionService? permissionService})
+    : _permissionService = permissionService ?? StatusPermissionService();
 
   Future<StatusFolderResult> load(StatusSource source) async {
-    final access = await checkAccess();
-    if (access != StatusAccess.granted) {
-      return StatusFolderResult(
-        items: const [],
-        access: access,
-        message: _accessMessage(access),
-      );
-    }
-
     try {
+      final access = await checkAccess();
+      if (access != StatusAccess.granted) {
+        return StatusFolderResult(
+          items: const [],
+          access: access,
+          message: _accessMessage(access),
+        );
+      }
+
       final items = await _readFolder(source);
       return StatusFolderResult(items: items, access: StatusAccess.granted);
-    } catch (_) {
-      return const StatusFolderResult(
-        items: [],
-        access: StatusAccess.granted,
+    } on FileSystemException catch (error, stackTrace) {
+      debugPrint('Could not read status folders: $error\n$stackTrace');
+      return StatusFolderResult(
+        items: const [],
+        access: await checkAccess(),
+        message: 'Could not read statuses. Check storage access and try again.',
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Could not load statuses: $error\n$stackTrace');
+      return StatusFolderResult(
+        items: const [],
+        access: await checkAccess(),
         message: 'Could not read statuses. Try again.',
       );
     }
   }
 
-  Future<StatusAccess> checkAccess() async {
-    if (!Platform.isAndroid) return StatusAccess.unsupported;
+  Future<StatusAccess> checkAccess() => _permissionService.checkAccess();
 
-    final sdk = await _sdkInt();
-    final permission = sdk >= 30
-        ? Permission.manageExternalStorage
-        : Permission.storage;
-    final status = await permission.status;
-    if (status.isGranted) return StatusAccess.granted;
-    if (status.isPermanentlyDenied) return StatusAccess.permanentlyDenied;
-    return StatusAccess.denied;
-  }
-
-  Future<StatusAccess> requestAccess() async {
-    if (!Platform.isAndroid) return StatusAccess.unsupported;
-
-    final sdk = await _sdkInt();
-    if (sdk >= 30) {
-      final status = await Permission.manageExternalStorage.request();
-      return status.isGranted ? StatusAccess.granted : StatusAccess.denied;
-    }
-
-    var status = await Permission.storage.status;
-    if (status.isPermanentlyDenied) {
-      await openAppSettings();
-      return StatusAccess.permanentlyDenied;
-    }
-
-    status = await Permission.storage.request();
-    if (status.isGranted) return StatusAccess.granted;
-    if (status.isPermanentlyDenied) return StatusAccess.permanentlyDenied;
-    return StatusAccess.denied;
-  }
-
-  Future<int> _sdkInt() async {
-    final info = await _deviceInfo.androidInfo;
-    return info.version.sdkInt;
-  }
+  Future<StatusAccess> requestAccess() => _permissionService.requestAccess();
 
   Future<List<StatusItem>> _readFolder(StatusSource source) async {
     final folders = source == StatusSource.whatsappBusiness
@@ -171,8 +153,10 @@ class WhatsAppStatusService {
       case StatusAccess.granted:
         return '';
       case StatusAccess.denied:
-      case StatusAccess.permanentlyDenied:
         return 'Allow storage access to read WhatsApp statuses.';
+      case StatusAccess.permanentlyDenied:
+        return 'Enable all-files access for Status Saver in app settings '
+            'to read WhatsApp statuses.';
       case StatusAccess.unsupported:
         return 'Status folders can be read on Android.';
     }

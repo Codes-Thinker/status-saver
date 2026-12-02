@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:watsapp_status_sever/screens/ad_payment_screen.dart';
 import 'package:watsapp_status_sever/screens/auto_save_screen.dart';
 import 'package:watsapp_status_sever/screens/setting_screen.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
+import 'package:watsapp_status_sever/widgets/privacy_vault_screen.dart';
 import 'package:watsapp_status_sever/widgets/setting_banner_card.dart';
 import 'package:watsapp_status_sever/widgets/setting_option_tile.dart';
 
@@ -57,8 +59,9 @@ class MoreScreen extends StatelessWidget {
                 Color(0xFF0284C7),
                 Color(0xFF0F172A),
               ],
-              onTap: () =>
-                  _showInfoSnack(context, 'Remove Ads / Pro plan action'),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const AdFreeScreen())),
             ),
             SizedBox(height: r.dp(16)),
 
@@ -87,7 +90,11 @@ class MoreScreen extends StatelessWidget {
                     iconColor: AppColors.vaultAmber,
                     title: 'Private Vault',
                     subtitle: 'Hide & protect with PIN',
-                    onTap: () => _showInfoSnack(context, 'Private Vault'),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const PrivacyVaultScreen(),
+                      ),
+                    ),
                   ),
                   SettingsOptionTile(
                     icon: Icons.text_fields_rounded,
@@ -112,27 +119,27 @@ class MoreScreen extends StatelessWidget {
                     subtitle: 'Contact us by email',
                     onTap: () => _showInfoSnack(context, 'Help & Support'),
                   ),
-                  SettingsOptionTile(
-                    icon: Icons.star_border_rounded,
-                    iconColor: AppColors.vaultAmber,
-                    title: 'Rate Us',
-                    subtitle: 'Share your experience on Google Play',
-                    onTap: () => _showInfoSnack(context, 'Rate Us'),
-                  ),
-                  SettingsOptionTile(
-                    icon: Icons.apps_rounded,
-                    iconColor: AppColors.secondary,
-                    title: 'More Apps',
-                    subtitle: 'Explore more apps from our studio',
-                    onTap: () => _showInfoSnack(context, 'More Apps'),
-                  ),
-                  SettingsOptionTile(
-                    icon: Icons.share_rounded,
-                    iconColor: AppColors.waBusinessTeal,
-                    title: 'Share App',
-                    subtitle: 'Tell your friends',
-                    onTap: () => _showInfoSnack(context, 'Share App'),
-                  ),
+                  // SettingsOptionTile(
+                  //   icon: Icons.star_border_rounded,
+                  //   iconColor: AppColors.vaultAmber,
+                  //   title: 'Rate Us',
+                  //   subtitle: 'Share your experience on Google Play',
+                  //   onTap: () => _showInfoSnack(context, 'Rate Us'),
+                  // ),
+                  // SettingsOptionTile(
+                  //   icon: Icons.apps_rounded,
+                  //   iconColor: AppColors.secondary,
+                  //   title: 'More Apps',
+                  //   subtitle: 'Explore more apps from our studio',
+                  //   onTap: () => _showInfoSnack(context, 'More Apps'),
+                  // ),
+                  // SettingsOptionTile(
+                  //   icon: Icons.share_rounded,
+                  //   iconColor: AppColors.waBusinessTeal,
+                  //   title: 'Share App',
+                  //   subtitle: 'Tell your friends',
+                  //   onTap: () => _showInfoSnack(context, 'Share App'),
+                  // ),
                   SettingsOptionTile(
                     icon: Icons.shield_outlined,
                     iconColor: AppColors.primary,

@@ -1,36 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:watsapp_status_sever/services/app_storage_service.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/widgets/sotage_cleanup.dart';
 
 Future<void> showStorageCleanupSheet(
   BuildContext context, {
-  double cacheMb = 2.5,
-  double savedMb = 14.2,
-  double quotaMb = 50.0,
+  required AppStorageService storageService,
+  required Future<void> Function() onSavedMediaCleared,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (_) => StorageCleanupSheet(
-      initialCacheMb: cacheMb,
-      initialSavedMb: savedMb,
-      quotaMb: quotaMb,
+      storageService: storageService,
+      onSavedMediaCleared: onSavedMediaCleared,
     ),
   );
 }
 
 class StorageCleanupSheet extends StatefulWidget {
-  final double initialCacheMb;
-  final double initialSavedMb;
-  final double quotaMb;
+  final AppStorageService storageService;
+  final Future<void> Function() onSavedMediaCleared;
 
   const StorageCleanupSheet({
     super.key,
-    this.initialCacheMb = 2.5,
-    this.initialSavedMb = 14.2,
-    this.quotaMb = 50.0,
+    required this.storageService,
+    required this.onSavedMediaCleared,
   });
 
   @override
@@ -38,26 +35,149 @@ class StorageCleanupSheet extends StatefulWidget {
 }
 
 class _StorageCleanupSheetState extends State<StorageCleanupSheet> {
-  late double _cacheMb = widget.initialCacheMb;
-  late double _savedMb = widget.initialSavedMb;
+  StorageUsage? _usage;
+  String? _loadError;
+  bool _isLoading = true;
+  bool _isClearing = false;
 
-  double get _totalMb => _cacheMb + _savedMb;
+  @override
+  void initState() {
+    super.initState();
+    _refreshUsage();
+  }
 
-  String _fmt(double mb) =>
-      mb <= 0.001 ? '0 MB' : '${mb.toStringAsFixed(1)} MB';
+  Future<void> _refreshUsage() async {
+    try {
+      final usage = await widget.storageService.getStorageUsage();
+      if (!mounted) return;
+      setState(() {
+        _usage = usage;
+        _loadError = null;
+        _isLoading = false;
+      });
+    } catch (error, stackTrace) {
+      debugPrint('Could not read app storage usage: $error\n$stackTrace');
+      if (!mounted) return;
+      setState(() {
+        _loadError = 'Could not read storage usage.';
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<bool> _confirmClear({
+    required String title,
+    required String message,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.scaffoldBg,
+        title: Text(
+          title,
+          style: const TextStyle(color: AppColors.textPrimary),
+        ),
+        content: Text(
+          message,
+          style: const TextStyle(color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text(
+              'Clear',
+              style: TextStyle(color: AppColors.danger),
+            ),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
+  Future<void> _clearCache() async {
+    final confirmed = await _confirmClear(
+      title: 'Clear Cache?',
+      message: 'Temporary previews and cache will be removed.',
+    );
+    if (!confirmed) return;
+    await _clearStorage(savedMedia: false);
+  }
+
+  Future<void> _clearSavedMedia() async {
+    final confirmed = await _confirmClear(
+      title: 'Clear Saved Media?',
+      message:
+          'App-saved media will be removed. Files in Gallery and Private Vault will not be deleted.',
+    );
+    if (!confirmed) return;
+    await _clearStorage(savedMedia: true);
+  }
+
+  Future<void> _clearStorage({required bool savedMedia}) async {
+    if (_isClearing) return;
+    setState(() => _isClearing = true);
+
+    try {
+      if (savedMedia) {
+        await widget.onSavedMediaCleared();
+      } else {
+        await widget.storageService.clearCache();
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Could not clear app storage: $error\n$stackTrace');
+      if (!mounted) return;
+      setState(() => _isClearing = false);
+      _showSnack(
+        savedMedia ? 'Could not clear Saved Media.' : 'Could not clear cache.',
+      );
+      return;
+    }
+
+    try {
+      final usage = await widget.storageService.getStorageUsage();
+      if (!mounted) return;
+      setState(() {
+        _usage = usage;
+        _loadError = null;
+        _isClearing = false;
+      });
+      _showSnack(savedMedia ? 'Saved Media cleared.' : 'Cache cleared.');
+    } catch (error, stackTrace) {
+      debugPrint('Could not refresh app storage usage: $error\n$stackTrace');
+      if (!mounted) return;
+      setState(() => _isClearing = false);
+      _showSnack('Storage cleared, but its usage could not be refreshed.');
+    }
+  }
+
+  void _showSnack(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
-    final total = _totalMb;
-    final savedPct = total > 0 ? ((_savedMb / total) * 100).round() : 0;
-    final cachePct = total > 0 ? (100 - savedPct) : 0;
+    final usage = _usage ?? StorageUsage.empty;
+    final totalBytes = usage.totalBytes;
+    final savedPercent = totalBytes == 0
+        ? 0
+        : (usage.savedMediaBytes / totalBytes * 100).round();
+    final cachePercent = 100 - savedPercent;
 
     return Container(
       decoration: BoxDecoration(
         color: AppColors.scaffoldBg,
         borderRadius: BorderRadius.vertical(top: Radius.circular(r.dp(24))),
-        border: Border(top: BorderSide(color: AppColors.border, width: 1)),
+        border: const Border(
+          top: BorderSide(color: AppColors.border, width: 1),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -100,7 +220,7 @@ class _StorageCleanupSheetState extends State<StorageCleanupSheet> {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: Icon(
+                    icon: const Icon(
                       Icons.close_rounded,
                       color: AppColors.textSecondary,
                     ),
@@ -109,44 +229,44 @@ class _StorageCleanupSheetState extends State<StorageCleanupSheet> {
               ),
               SizedBox(height: r.dp(8)),
               StorageCircularGauge(
-                usedText: _fmt(total),
-                quotaText: 'Used of ${widget.quotaMb.toStringAsFixed(0)} MB',
-                badgeText: '$savedPct% Saved • $cachePct% Cache',
-                progress: widget.quotaMb > 0 ? total / widget.quotaMb : 0,
+                usedText: _isLoading
+                    ? '...'
+                    : AppStorageService.formatBytes(totalBytes),
+                quotaText: 'Cache + Saved Media',
+                badgeText: '$savedPercent% Saved • $cachePercent% Cache',
+                progress: totalBytes == 0
+                    ? 0
+                    : usage.savedMediaBytes / totalBytes,
               ),
+              if (_loadError != null) ...[
+                SizedBox(height: r.dp(8)),
+                Text(
+                  _loadError!,
+                  style: const TextStyle(color: AppColors.danger),
+                ),
+              ],
               SizedBox(height: r.dp(16)),
               StorageItemActionCard(
                 icon: Icons.auto_fix_high_rounded,
                 title: 'Cache',
                 subtitle:
-                    'Temporary previews and cached files • ${_fmt(_cacheMb)}',
-                buttonText: 'Clear Cache',
-                enabled: _cacheMb > 0,
-                onTap: () => setState(() => _cacheMb = 0),
+                    'Temporary previews and cached files • ${AppStorageService.formatBytes(usage.cacheBytes)}',
+                buttonText: _isClearing ? 'Please wait' : 'Clear Cache',
+                enabled:
+                    !_isClearing && (_usage == null || usage.cacheBytes > 0),
+                onTap: _clearCache,
               ),
               SizedBox(height: r.dp(10)),
               StorageItemActionCard(
                 icon: Icons.perm_media_outlined,
                 title: 'Saved Media',
                 subtitle:
-                    'Saved status photos, videos & audio • ${_fmt(_savedMb)}',
-                buttonText: 'Clear Media',
-                enabled: _savedMb > 0,
-                onTap: () => setState(() => _savedMb = 0),
+                    'Files stored by the app • ${AppStorageService.formatBytes(usage.savedMediaBytes)}',
+                buttonText: _isClearing ? 'Please wait' : 'Clear Media',
+                enabled: !_isClearing,
+                onTap: _clearSavedMedia,
               ),
               SizedBox(height: r.dp(14)),
-              StorageActionButton(
-                label: 'Confirm & Delete All (${_fmt(total)})',
-                icon: Icons.delete_sweep_rounded,
-                enabled: total > 0,
-                backgroundColor: const Color(0xFF10B981),
-                foregroundColor: Colors.white,
-                onPressed: () => setState(() {
-                  _cacheMb = 0;
-                  _savedMb = 0;
-                }),
-              ),
-              SizedBox(height: r.dp(8)),
               StorageActionButton(
                 label: 'Cancel',
                 backgroundColor: AppColors.surfaceCard,
