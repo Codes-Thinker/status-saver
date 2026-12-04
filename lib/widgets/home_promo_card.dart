@@ -110,19 +110,6 @@ class _HomeTopCardState extends State<HomeTopCard> {
       ),
     ),
   ];
-  void _defaultSnack(BuildContext context, String label) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.surfaceCard,
-        content: Text(
-          '$label coming up next!',
-          style: const TextStyle(color: AppColors.textPrimary),
-        ),
-        duration: const Duration(seconds: 1),
-      ),
-    );
-  }
-
   @override
   void initState() {
     super.initState();

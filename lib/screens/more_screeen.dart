@@ -1,22 +1,70 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:watsapp_status_sever/providers/status_provider.dart';
 import 'package:watsapp_status_sever/screens/ad_payment_screen.dart';
 import 'package:watsapp_status_sever/screens/auto_save_screen.dart';
-import 'package:watsapp_status_sever/screens/setting_screen.dart';
+import 'package:watsapp_status_sever/screens/storage_cleanup.dart';
+import 'package:watsapp_status_sever/screens/status_text_maker.dart';
+import 'package:watsapp_status_sever/services/app_storage_service.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
+import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/widgets/privacy_vault_screen.dart';
 import 'package:watsapp_status_sever/widgets/setting_banner_card.dart';
 import 'package:watsapp_status_sever/widgets/setting_option_tile.dart';
 
-class MoreScreen extends StatelessWidget {
+class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
+
+  @override
+  State<MoreScreen> createState() => _MoreScreenState();
+}
+
+class _MoreScreenState extends State<MoreScreen> {
+  final AppStorageService _storageService = AppStorageService();
+  String _storageSummary = 'Calculating storage...';
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshStorageSummary();
+  }
+
+  Future<void> _refreshStorageSummary() async {
+    try {
+      final usage = await _storageService.getStorageUsage();
+      if (!mounted) return;
+      setState(() {
+        _storageSummary =
+            '${AppStorageService.formatBytes(usage.totalBytes)} used • '
+            '${AppStorageService.formatBytes(usage.savedMediaBytes)} saved • '
+            '${AppStorageService.formatBytes(usage.cacheBytes)} cache';
+      });
+    } catch (error, stackTrace) {
+      debugPrint('Could not calculate app storage: $error\n$stackTrace');
+      if (!mounted) return;
+      setState(() => _storageSummary = 'Storage usage unavailable');
+      _showInfoSnack(context, 'Could not calculate app storage.');
+    }
+  }
+
+  Future<void> _openStorageCleanup() async {
+    final statusProvider = context.read<StatusProvider>();
+    await showStorageCleanupSheet(
+      context,
+      storageService: _storageService,
+      onSavedMediaCleared: statusProvider.clearSavedStatuses,
+    );
+    if (!mounted) return;
+    await _refreshStorageSummary();
+  }
 
   void _showInfoSnack(BuildContext context, String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         backgroundColor: AppColors.surfaceLight,
-        content: Text(msg),
-        duration: const Duration(seconds: 1),
+        content: Text(msg, style: const TextStyle(color: Colors.black)),
+        duration: kSnackBarDuration,
       ),
     );
   }
@@ -36,9 +84,8 @@ class MoreScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Screen Title
             Text(
-              'More',
+              'Settings',
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: r.sp(26),
@@ -48,7 +95,6 @@ class MoreScreen extends StatelessWidget {
             ),
             SizedBox(height: r.dp(16)),
 
-            // Top Highlight Banner
             PromoBannerCard(
               tag: 'PRO UNLOCK',
               title: 'Remove Ads',
@@ -65,7 +111,6 @@ class MoreScreen extends StatelessWidget {
             ),
             SizedBox(height: r.dp(16)),
 
-            // Grouped Menu Options Card
             Container(
               decoration: BoxDecoration(
                 color: AppColors.surfaceCard,
@@ -86,6 +131,13 @@ class MoreScreen extends StatelessWidget {
                     ),
                   ),
                   SettingsOptionTile(
+                    icon: Icons.storage_rounded,
+                    iconColor: AppColors.savedBlue,
+                    title: 'Storage',
+                    subtitle: _storageSummary,
+                    onTap: _openStorageCleanup,
+                  ),
+                  SettingsOptionTile(
                     icon: Icons.lock_rounded,
                     iconColor: AppColors.vaultAmber,
                     title: 'Private Vault',
@@ -101,15 +153,10 @@ class MoreScreen extends StatelessWidget {
                     iconColor: AppColors.makerPurple,
                     title: 'Text Status Maker',
                     subtitle: 'Create your own status',
-                    onTap: () => _showInfoSnack(context, 'Text Status Maker'),
-                  ),
-                  SettingsOptionTile(
-                    icon: Icons.settings_rounded,
-                    iconColor: AppColors.waGreen,
-                    title: 'Settings',
-                    subtitle: 'Storage, folder access & more',
                     onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                      MaterialPageRoute(
+                        builder: (_) => const TextStatusMakerScreen(),
+                      ),
                     ),
                   ),
                   SettingsOptionTile(
@@ -119,27 +166,6 @@ class MoreScreen extends StatelessWidget {
                     subtitle: 'Contact us by email',
                     onTap: () => _showInfoSnack(context, 'Help & Support'),
                   ),
-                  // SettingsOptionTile(
-                  //   icon: Icons.star_border_rounded,
-                  //   iconColor: AppColors.vaultAmber,
-                  //   title: 'Rate Us',
-                  //   subtitle: 'Share your experience on Google Play',
-                  //   onTap: () => _showInfoSnack(context, 'Rate Us'),
-                  // ),
-                  // SettingsOptionTile(
-                  //   icon: Icons.apps_rounded,
-                  //   iconColor: AppColors.secondary,
-                  //   title: 'More Apps',
-                  //   subtitle: 'Explore more apps from our studio',
-                  //   onTap: () => _showInfoSnack(context, 'More Apps'),
-                  // ),
-                  // SettingsOptionTile(
-                  //   icon: Icons.share_rounded,
-                  //   iconColor: AppColors.waBusinessTeal,
-                  //   title: 'Share App',
-                  //   subtitle: 'Tell your friends',
-                  //   onTap: () => _showInfoSnack(context, 'Share App'),
-                  // ),
                   SettingsOptionTile(
                     icon: Icons.shield_outlined,
                     iconColor: AppColors.primary,

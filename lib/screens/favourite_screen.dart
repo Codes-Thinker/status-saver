@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:watsapp_status_sever/models/status_item.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
+import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/screens/status_viewer_screen.dart';
 import 'package:watsapp_status_sever/widgets/empty_state_view.dart';
@@ -15,8 +16,8 @@ class FavoritesScreen extends StatelessWidget {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         backgroundColor: AppColors.surfaceLight,
-        content: Text(message),
-        duration: const Duration(seconds: 1),
+        content: Text(message, style: const TextStyle(color: Colors.black)),
+        duration: kSnackBarDuration,
       ),
     );
   }

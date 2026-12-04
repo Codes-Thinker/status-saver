@@ -1,15 +1,61 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:watsapp_status_sever/screens/favourite_screen.dart';
 import 'package:watsapp_status_sever/screens/more_screeen.dart';
 import 'package:watsapp_status_sever/screens/saved_screen.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
+import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
+import 'package:watsapp_status_sever/utils/double_back_exit_helper.dart';
 import '../providers/navigation_provider.dart';
 import 'home_screen.dart';
 
-class MainNavigationScreen extends StatelessWidget {
+const int _homeTabIndex = 0;
+const Duration _exitTimeWindow = Duration(seconds: 2);
+const String _exitMessage = 'Press back again to exit';
+
+class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
+
+  @override
+  State<MainNavigationScreen> createState() => _MainNavigationScreenState();
+}
+
+class _MainNavigationScreenState extends State<MainNavigationScreen> {
+  DateTime? _lastBackPressTime;
+
+  void _handleBackPress(NavigationProvider navProvider) {
+    if (!mounted) return;
+
+    if (navProvider.currentIndex != _homeTabIndex) {
+      _lastBackPressTime = null;
+      navProvider.setIndex(_homeTabIndex);
+      return;
+    }
+
+    final now = DateTime.now();
+    if (isSecondBackPressWithinWindow(
+      lastBackPress: _lastBackPressTime,
+      currentPress: now,
+      exitTimeWindow: _exitTimeWindow,
+    )) {
+      _lastBackPressTime = null;
+      SystemNavigator.pop();
+      return;
+    }
+
+    _lastBackPressTime = now;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(_exitMessage),
+          duration: kSnackBarDuration,
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,40 +69,46 @@ class MainNavigationScreen extends StatelessWidget {
       const MoreScreen(),
     ];
 
-    return Scaffold(
-      body: IndexedStack(index: navProvider.currentIndex, children: screens),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border, width: 0.8)),
-        ),
-        child: BottomNavigationBar(
-          currentIndex: navProvider.currentIndex,
-          onTap: navProvider.setIndex,
-          selectedFontSize: r.sp(11.5),
-          unselectedFontSize: r.sp(11),
-          iconSize: r.dp(23),
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              activeIcon: Icon(Icons.home_rounded),
-              label: 'Home',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.bookmark_border_rounded),
-              activeIcon: Icon(Icons.bookmark_rounded),
-              label: 'Saved',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.favorite_border_rounded),
-              activeIcon: Icon(Icons.favorite_rounded),
-              label: 'Favorites',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.grid_view_outlined),
-              activeIcon: Icon(Icons.grid_view_rounded),
-              label: 'More',
-            ),
-          ],
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleBackPress(navProvider);
+      },
+      child: Scaffold(
+        body: IndexedStack(index: navProvider.currentIndex, children: screens),
+        bottomNavigationBar: Container(
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: AppColors.border, width: 0.8)),
+          ),
+          child: BottomNavigationBar(
+            currentIndex: navProvider.currentIndex,
+            onTap: navProvider.setIndex,
+            selectedFontSize: r.sp(11.5),
+            unselectedFontSize: r.sp(11),
+            iconSize: r.dp(23),
+            items: const [
+              BottomNavigationBarItem(
+                icon: Icon(Icons.home_outlined),
+                activeIcon: Icon(Icons.home_rounded),
+                label: 'Home',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.bookmark_border_rounded),
+                activeIcon: Icon(Icons.bookmark_rounded),
+                label: 'Saved',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.favorite_border_rounded),
+                activeIcon: Icon(Icons.favorite_rounded),
+                label: 'Favorites',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.settings_outlined),
+                activeIcon: Icon(Icons.settings_rounded),
+                label: 'Settings',
+              ),
+            ],
+          ),
         ),
       ),
     );

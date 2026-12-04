@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:watsapp_status_sever/providers/statusmaker_provider.dart';
+import 'package:watsapp_status_sever/services/auto_save_settings_controller.dart';
 import 'package:watsapp_status_sever/screens/splash_screen.dart';
 import 'package:watsapp_status_sever/utils/app_theme.dart';
 import 'providers/navigation_provider.dart';
@@ -23,9 +24,18 @@ class StatusSaverApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => NavigationProvider()),
         ChangeNotifierProvider(
+          lazy: false,
+          create: (_) {
+            final controller = AutoSaveSettingsController();
+            unawaited(controller.loadSettings());
+            return controller;
+          },
+        ),
+        ChangeNotifierProvider(
           create: (_) {
             final provider = StatusProvider();
             unawaited(provider.initialize());
+            unawaited(provider.autoSaveStatusesOnAppOpen());
             return provider;
           },
         ),

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:watsapp_status_sever/services/whatsapp_status_service.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
+import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/widgets/custom_button.dart';
 import 'package:watsapp_status_sever/widgets/empty_state_view.dart';
@@ -20,7 +23,8 @@ class StatusBrowserScreen extends StatefulWidget {
   State<StatusBrowserScreen> createState() => _StatusBrowserScreenState();
 }
 
-class _StatusBrowserScreenState extends State<StatusBrowserScreen> {
+class _StatusBrowserScreenState extends State<StatusBrowserScreen>
+    with WidgetsBindingObserver {
   final WhatsAppStatusService _statusService = WhatsAppStatusService();
 
   int _selectedTypeIndex = 0; // 0 = Photos, 1 = Videos
@@ -36,7 +40,21 @@ class _StatusBrowserScreenState extends State<StatusBrowserScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadStatuses());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted && !_loading) {
+      _loadStatuses();
+    }
   }
 
   Future<void> _loadStatuses() async {
@@ -55,6 +73,7 @@ class _StatusBrowserScreenState extends State<StatusBrowserScreen> {
         widget.source,
         result.items,
       );
+      unawaited(_autoSaveStatuses(result.items));
     }
 
     setState(() {
@@ -62,6 +81,14 @@ class _StatusBrowserScreenState extends State<StatusBrowserScreen> {
       _needsPermission = result.needsPermission;
       _statusMessage = result.message;
     });
+  }
+
+  Future<void> _autoSaveStatuses(List<StatusItem> items) async {
+    try {
+      await context.read<StatusProvider>().autoSaveStatuses(items);
+    } catch (error, stackTrace) {
+      debugPrint('Could not run auto-save: $error\n$stackTrace');
+    }
   }
 
   Future<void> _allowAccess() async {
@@ -88,8 +115,8 @@ class _StatusBrowserScreenState extends State<StatusBrowserScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         backgroundColor: AppColors.surfaceLight,
-        content: Text(msg),
-        duration: const Duration(seconds: 1),
+        content: Text(msg, style: const TextStyle(color: Colors.black)),
+        duration: kSnackBarDuration,
       ),
     );
   }

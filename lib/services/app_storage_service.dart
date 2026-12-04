@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:watsapp_status_sever/services/auto_save_settings_service.dart';
 
 class StorageUsage {
   final int cacheBytes;
@@ -15,28 +16,31 @@ class StorageUsage {
 }
 
 class AppStorageService {
-  static const String _autoSaveKey = 'settings_auto_save_to_gallery_v1';
-
-  final FlutterSecureStorage _secureStorage;
+  final AutoSaveSettingsService _autoSaveSettingsService;
   final Directory? cacheDirectory;
   final Directory? savedMediaDirectory;
 
   AppStorageService({
     FlutterSecureStorage? secureStorage,
+    AutoSaveSettingsService? autoSaveSettingsService,
     this.cacheDirectory,
     this.savedMediaDirectory,
-  }) : _secureStorage = secureStorage ?? const FlutterSecureStorage();
+  }) : _autoSaveSettingsService =
+           autoSaveSettingsService ??
+           AutoSaveSettingsService(
+             legacySecureStorage: secureStorage ?? const FlutterSecureStorage(),
+           );
 
   Future<bool> getAutoSaveEnabled() async {
-    final value = await _secureStorage.read(key: _autoSaveKey);
-    if (value == null) return true;
-    if (value == 'true') return true;
-    if (value == 'false') return false;
-    throw const FormatException('Stored auto-save setting is invalid.');
+    final settings = await _autoSaveSettingsService.loadSettings();
+    return settings.autoSaveEnabled;
   }
 
-  Future<void> setAutoSaveEnabled(bool enabled) {
-    return _secureStorage.write(key: _autoSaveKey, value: enabled.toString());
+  Future<void> setAutoSaveEnabled(bool enabled) async {
+    final settings = await _autoSaveSettingsService.loadSettings();
+    await _autoSaveSettingsService.saveSettings(
+      settings.copyWith(autoSaveEnabled: enabled),
+    );
   }
 
   Future<StorageUsage> getStorageUsage() async {

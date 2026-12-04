@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:watsapp_status_sever/screens/setting_screen.dart';
+import 'package:watsapp_status_sever/screens/ad_payment_screen.dart';
 import 'package:watsapp_status_sever/screens/status_browser_screen.dart';
 import 'package:watsapp_status_sever/screens/status_text_maker.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
+import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/widgets/home_feature_card.dart';
 import 'package:watsapp_status_sever/widgets/home_promo_card.dart';
 import 'package:watsapp_status_sever/widgets/privacy_vault_screen.dart';
 import '../models/status_item.dart';
-import '../providers/navigation_provider.dart';
-import '../providers/status_provider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -27,23 +25,16 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: AppColors.surfaceLight,
         content: Text(
           '$label coming up next!',
-          style: TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: Colors.black),
         ),
-        duration: const Duration(seconds: 1),
+        duration: kSnackBarDuration,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final navProvider = context.read<NavigationProvider>();
-    final statusProvider = context.watch<StatusProvider>();
     final r = Responsive(context);
-
-    final savedCount =
-        statusProvider.getSavedByType(MediaType.photo).length +
-        statusProvider.getSavedByType(MediaType.video).length;
-    final favCount = statusProvider.favoriteStatuses.length;
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -56,7 +47,6 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Header
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -70,14 +60,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 IconButton(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                    );
-                  },
+                  tooltip: 'Ad Free',
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const AdFreeScreen()),
+                  ),
                   icon: Icon(
-                    Icons.settings_outlined,
-                    color: AppColors.textPrimary,
+                    Icons.workspace_premium_rounded,
+                    color: AppColors.primary,
                     size: r.dp(24),
                   ),
                 ),
@@ -130,24 +119,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-                // DashboardFeatureCard(
-                //   variant: 2,
-                //   title: 'Saved Media',
-                //   subtitle: 'Your Downloads',
-                //   badgeText: savedCount > 0 ? '$savedCount' : null,
-                //   icon: Icons.download_rounded,
-                //   accentColor: AppColors.savedBlue,
-                //   onTap: () => navProvider.setIndex(1),
-                // ),
-                // DashboardFeatureCard(
-                //   variant: 3,
-                //   title: 'Favorites',
-                //   subtitle: 'Starred Items',
-                //   badgeText: favCount > 0 ? '$favCount' : null,
-                //   icon: Icons.favorite_rounded,
-                //   accentColor: AppColors.favPink,
-                //   onTap: () => navProvider.setIndex(2),
-                // ),
                 DashboardFeatureCard(
                   variant: 4,
                   title: 'Private Vault',

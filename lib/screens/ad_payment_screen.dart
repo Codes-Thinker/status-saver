@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
+import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/widgets/subcription_widgets.dart';
 
@@ -19,6 +20,7 @@ class _AdFreeScreenState extends State<AdFreeScreen> {
       SnackBar(
         content: Text('$planName ad-free plan selected'),
         behavior: SnackBarBehavior.floating,
+        duration: kSnackBarDuration,
       ),
     );
   }

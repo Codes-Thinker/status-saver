@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:watsapp_status_sever/models/status_item.dart';
+import 'package:watsapp_status_sever/services/auto_save_service.dart';
 import 'package:watsapp_status_sever/services/app_storage_service.dart';
 import 'package:watsapp_status_sever/services/saved_status_service.dart';
 import 'package:watsapp_status_sever/services/status_export_service.dart';
@@ -19,6 +20,7 @@ class SaveStatusesResult {
 
 class StatusProvider extends ChangeNotifier {
   final VaultService _vaultService;
+  final AutoSaveService _autoSaveService;
   final AppStorageService _appStorageService;
   final SavedStatusService _savedStatusService;
   final StatusExportService _statusExportService;
@@ -28,16 +30,30 @@ class StatusProvider extends ChangeNotifier {
 
   StatusProvider({
     VaultService? vaultService,
+    AutoSaveService? autoSaveService,
     AppStorageService? appStorageService,
     SavedStatusService? savedStatusService,
     StatusExportService? statusExportService,
   }) : _vaultService = vaultService ?? VaultService(),
+       _autoSaveService = autoSaveService ?? AutoSaveService(),
        _appStorageService = appStorageService ?? AppStorageService(),
        _savedStatusService = savedStatusService ?? SavedStatusService(),
        _statusExportService = statusExportService ?? StatusExportService();
 
   Future<void> initialize() {
     return _initialization ??= _loadSavedStatuses();
+  }
+
+  Future<AutoSaveRunResult> autoSaveStatuses(List<StatusItem> statuses) {
+    return _autoSaveService.saveStatuses(statuses);
+  }
+
+  Future<void> autoSaveStatusesOnAppOpen() async {
+    try {
+      await _autoSaveService.saveStatusesOnAppOpen();
+    } catch (error, stackTrace) {
+      debugPrint('Could not run auto-save on app open: $error\n$stackTrace');
+    }
   }
 
   Future<void> _loadSavedStatuses() async {

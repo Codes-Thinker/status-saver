@@ -4,6 +4,7 @@ import 'package:watsapp_status_sever/models/status_template.dart';
 import 'package:watsapp_status_sever/services/status_export_service.dart';
 import 'package:watsapp_status_sever/services/whatsapp_target_service.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
+import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/widgets/status_editor_panel.dart';
 import 'package:watsapp_status_sever/widgets/status_preview_card.dart';
@@ -58,7 +59,9 @@ class _CreateStatusScreenState extends State<CreateStatusScreen> {
   }
 
   void _msg(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(text), duration: kSnackBarDuration));
   }
 
   Rect? _shareOrigin() {
@@ -140,7 +143,7 @@ class _CreateStatusScreenState extends State<CreateStatusScreen> {
     );
     if (!mounted) return;
     setState(() => _busy = false);
-    _msg(result.message);
+    if (!result.ok) _msg(result.message);
   }
 
   @override

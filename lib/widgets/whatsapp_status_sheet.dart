@@ -88,32 +88,30 @@ class WhatsAppTargetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
-    final color = target.type == WhatsAppTargetType.personal
-        ? AppColors.waGreen
-        : AppColors.waBusinessTeal;
-    final icon = target.type == WhatsAppTargetType.personal
-        ? Icons.chat_rounded
-        : Icons.business_rounded;
+    final title = target.type == WhatsAppTargetType.business
+        ? 'WhatsApp Business'
+        : target.name;
 
     return Material(
       color: AppColors.surfaceCard,
-      borderRadius: BorderRadius.circular(r.dp(14)),
+      borderRadius: BorderRadius.circular(r.dp(16)),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(r.dp(14)),
+        borderRadius: BorderRadius.circular(r.dp(16)),
         child: Container(
-          padding: EdgeInsets.symmetric(vertical: r.dp(18)),
+          padding: EdgeInsets.symmetric(vertical: r.dp(20)),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(r.dp(14)),
+            borderRadius: BorderRadius.circular(r.dp(16)),
             border: Border.all(color: AppColors.border),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: color, size: r.dp(30)),
+              _WhatsAppAppIcon(type: target.type, size: r.dp(38)),
               SizedBox(height: r.dp(8)),
               Text(
-                target.name,
+                title,
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: r.sp(14),
@@ -124,6 +122,36 @@ class WhatsAppTargetCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _WhatsAppAppIcon extends StatelessWidget {
+  final WhatsAppTargetType type;
+  final double size;
+
+  const _WhatsAppAppIcon({required this.type, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        color: Color(0xFF25D366),
+        shape: BoxShape.circle,
+      ),
+      child: type == WhatsAppTargetType.personal
+          ? Icon(Icons.phone_rounded, color: Colors.white, size: size * 0.56)
+          : Text(
+              'B',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: size * 0.58,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
     );
   }
 }

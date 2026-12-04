@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:watsapp_status_sever/services/app_storage_service.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
+import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/widgets/sotage_cleanup.dart';
 
@@ -158,7 +159,9 @@ class _StorageCleanupSheetState extends State<StorageCleanupSheet> {
   void _showSnack(String message) {
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ).showSnackBar(
+      SnackBar(content: Text(message), duration: kSnackBarDuration),
+    );
   }
 
   @override

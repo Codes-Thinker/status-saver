@@ -1,16 +1,16 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:watsapp_status_sever/functions/vault_media_item.dart';
-import 'package:watsapp_status_sever/providers/status_provider.dart';
 import 'package:watsapp_status_sever/screens/setup_pin_screen.dart';
 import 'package:watsapp_status_sever/screens/unlock_vault_screen.dart';
+import 'package:watsapp_status_sever/services/privacy_vault_helper.dart';
 import 'package:watsapp_status_sever/services/vault_services.dart';
 import 'package:watsapp_status_sever/screens/status_viewer_screen.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
+import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/utils/vault_status_mapper.dart';
 import 'package:watsapp_status_sever/widgets/vault_empty_state.dart';
+import 'package:watsapp_status_sever/widgets/privacy_vault_media_tile.dart';
 
 class PrivacyVaultScreen extends StatefulWidget {
   final VaultService? vaultService;
@@ -23,10 +23,15 @@ class PrivacyVaultScreen extends StatefulWidget {
 
 class _PrivacyVaultScreenState extends State<PrivacyVaultScreen> {
   late final VaultService _vaultService = widget.vaultService ?? VaultService();
+  late final PrivacyVaultHelper _helper = PrivacyVaultHelper(
+    vaultService: _vaultService,
+  );
 
   bool _loading = true;
   bool _unlocked = false;
   bool _flowStarted = false;
+  bool _isProcessing = false;
+  String? _loadError;
   List<VaultMediaItem> _items = const [];
 
   @override
@@ -52,13 +57,8 @@ class _PrivacyVaultScreenState extends State<PrivacyVaultScreen> {
       );
       if (!mounted) return;
       if (created == true) {
-        final items = await _vaultService.loadVaultItems();
-        if (!mounted) return;
-        setState(() {
-          _unlocked = true;
-          _items = items;
-          _loading = false;
-        });
+        setState(() => _unlocked = true);
+        await _refreshItems();
       } else {
         Navigator.of(context).pop();
       }
@@ -73,13 +73,8 @@ class _PrivacyVaultScreenState extends State<PrivacyVaultScreen> {
     if (!mounted) return;
 
     if (unlocked == true) {
-      final items = await _vaultService.loadVaultItems();
-      if (!mounted) return;
-      setState(() {
-        _unlocked = true;
-        _items = items;
-        _loading = false;
-      });
+      setState(() => _unlocked = true);
+      await _refreshItems();
       return;
     }
 
@@ -94,13 +89,8 @@ class _PrivacyVaultScreenState extends State<PrivacyVaultScreen> {
       );
       if (!mounted) return;
       if (createdAfterReset == true) {
-        final items = await _vaultService.loadVaultItems();
-        if (!mounted) return;
-        setState(() {
-          _unlocked = true;
-          _items = items;
-          _loading = false;
-        });
+        setState(() => _unlocked = true);
+        await _refreshItems();
         return;
       }
     }
@@ -108,8 +98,31 @@ class _PrivacyVaultScreenState extends State<PrivacyVaultScreen> {
     Navigator.of(context).pop();
   }
 
+  Future<void> _refreshItems() async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+
+    try {
+      final items = await _helper.loadItems();
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _loading = false;
+      });
+    } catch (error, stackTrace) {
+      debugPrint('Could not load Private Vault items: $error\n$stackTrace');
+      if (!mounted) return;
+      setState(() {
+        _loadError = 'Could not load Vault items.';
+        _loading = false;
+      });
+    }
+  }
+
   Future<void> _lockVault() async {
-    if (!mounted) return;
+    if (!mounted || _isProcessing) return;
     setState(() {
       _unlocked = false;
       _loading = true;
@@ -117,33 +130,121 @@ class _PrivacyVaultScreenState extends State<PrivacyVaultScreen> {
     await _startVaultFlow();
   }
 
-  Future<void> _restoreItem(VaultMediaItem item) async {
-    try {
-      final restored = await _vaultService.restoreVaultItem(item.id);
-      if (!mounted) return;
+  Future<void> _handleItemAction(
+    VaultMediaItem item,
+    VaultMediaAction action,
+  ) async {
+    if (_isProcessing) return;
+    if (action == VaultMediaAction.delete && !await _confirmDelete(item)) {
+      return;
+    }
 
-      final galleryResult = await context
-          .read<StatusProvider>()
-          .restoreFromVault(vaultItemToStatusItem(restored, isInVault: false));
-      if (!mounted) return;
-      setState(() {
-        _items = _items.where((current) => current.id != item.id).toList();
-      });
-      final message = galleryResult == null
-          ? 'Moved back to Saved Media'
-          : galleryResult.ok
-          ? 'Moved back to Saved Media and Gallery'
-          : 'Moved back, but could not save to Gallery';
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+    setState(() => _isProcessing = true);
+    late final VaultActionResult result;
+    try {
+      result = action == VaultMediaAction.moveOut
+          ? await _helper.moveOutToGallery(item)
+          : await _helper.deleteItem(item);
     } catch (error, stackTrace) {
-      debugPrint('Could not restore vault item: $error\n$stackTrace');
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not restore ${item.fileName}.')),
+      debugPrint('Could not complete Vault action: $error\n$stackTrace');
+      result = const VaultActionResult(
+        succeeded: false,
+        message: 'Could not complete this Vault action.',
       );
     }
+
+    await _refreshItems();
+    if (!mounted) return;
+    setState(() => _isProcessing = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result.message), duration: kSnackBarDuration),
+    );
+  }
+
+  Future<bool> _confirmDelete(VaultMediaItem item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.scaffoldBg,
+        title: const Text(
+          'Delete from Vault?',
+          style: TextStyle(color: AppColors.textPrimary),
+        ),
+        content: Text(
+          '“${item.fileName}” will be permanently deleted from this device.',
+          style: const TextStyle(color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: AppColors.danger),
+            ),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
+  Widget _buildUnlockedBody(Responsive r) {
+    if (_loading) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    }
+
+    if (_loadError != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _loadError!,
+              style: const TextStyle(color: AppColors.textSecondary),
+            ),
+            SizedBox(height: r.dp(8)),
+            TextButton(
+              onPressed: _refreshItems,
+              child: const Text('Try again'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_items.isEmpty) return const VaultEmptyState();
+
+    final statuses = _items.map(vaultItemToStatusItem).toList();
+    return ListView.separated(
+      padding: EdgeInsets.symmetric(horizontal: r.horizontalPadding),
+      itemCount: _items.length,
+      separatorBuilder: (_, _) => Divider(
+        color: AppColors.border.withValues(alpha: 0.6),
+        height: 1,
+      ),
+      itemBuilder: (context, index) {
+        final item = _items[index];
+        return PrivacyVaultMediaTile(
+          item: item,
+          actionsEnabled: !_isProcessing,
+          onTap: () => openStatusViewer(
+            context,
+            item: statuses[index],
+            statuses: statuses,
+            initialIndex: index,
+            titleOverride: 'Private Vault',
+            showActions: false,
+          ),
+          onAction: (action) => _handleItemAction(item, action),
+        );
+      },
+    );
   }
 
   @override
@@ -168,98 +269,18 @@ class _PrivacyVaultScreenState extends State<PrivacyVaultScreen> {
           if (_unlocked)
             IconButton(
               tooltip: 'Lock Vault',
-              onPressed: _lockVault,
+              onPressed: _isProcessing ? null : _lockVault,
               icon: const Icon(Icons.lock_outline_rounded),
             ),
         ],
       ),
       body: SafeArea(
-        child: _loading || !_unlocked
+        child: !_unlocked
             ? const Center(
                 child: CircularProgressIndicator(color: AppColors.primary),
               )
             : _buildUnlockedBody(r),
       ),
-    );
-  }
-
-  Widget _buildUnlockedBody(Responsive r) {
-    if (_items.isEmpty) {
-      return const VaultEmptyState();
-    }
-
-    final statuses = _items.map(vaultItemToStatusItem).toList();
-    return GridView.builder(
-      padding: EdgeInsets.all(r.horizontalPadding),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: r.dp(8),
-        mainAxisSpacing: r.dp(8),
-      ),
-      itemCount: _items.length,
-      itemBuilder: (context, index) {
-        final item = _items[index];
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => openStatusViewer(
-                context,
-                item: statuses[index],
-                statuses: statuses,
-                initialIndex: index,
-                titleOverride: 'Private Vault',
-                showActions: false,
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(r.dp(12)),
-                child: item.type == VaultMediaType.image
-                    ? Image.file(
-                        File(item.filePath),
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          color: AppColors.surfaceCard,
-                          child: const Icon(
-                            Icons.broken_image_outlined,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      )
-                    : Container(
-                        color: AppColors.surfaceCard,
-                        child: const Icon(
-                          Icons.videocam_rounded,
-                          color: AppColors.primary,
-                        ),
-                      ),
-              ),
-            ),
-            Positioned(
-              top: r.dp(4),
-              right: r.dp(4),
-              child: Tooltip(
-                message: 'Move back to Saved Media',
-                child: InkWell(
-                  onTap: () => _restoreItem(item),
-                  child: Container(
-                    padding: EdgeInsets.all(r.dp(4)),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.55),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.undo_rounded,
-                      color: Colors.white,
-                      size: 16,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }

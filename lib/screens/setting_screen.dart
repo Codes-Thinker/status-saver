@@ -4,6 +4,7 @@ import 'package:watsapp_status_sever/providers/status_provider.dart';
 import 'package:watsapp_status_sever/screens/storage_cleanup.dart';
 import 'package:watsapp_status_sever/services/app_storage_service.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
+import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/widgets/setting_widgets.dart';
 
@@ -17,7 +18,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   final AppStorageService _storageService = AppStorageService();
 
-  bool _saveToGallery = true;
+  bool _autoSaveEnabled = false;
   bool _settingsLoaded = false;
   bool _updatingAutoSave = false;
   String _storageSummary = 'Calculating storage...';
@@ -31,7 +32,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _loadSettings() async {
     try {
       final enabled = await _storageService.getAutoSaveEnabled();
-      if (mounted) setState(() => _saveToGallery = enabled);
+      if (mounted) setState(() => _autoSaveEnabled = enabled);
     } catch (error, stackTrace) {
       debugPrint('Could not load auto-save setting: $error\n$stackTrace');
       if (mounted) _showSnack('Could not load the Save to Gallery setting.');
@@ -63,9 +64,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _setAutoSaveEnabled(bool enabled) async {
     if (!_settingsLoaded || _updatingAutoSave) return;
 
-    final previousValue = _saveToGallery;
+    final previousValue = _autoSaveEnabled;
     setState(() {
-      _saveToGallery = enabled;
+      _autoSaveEnabled = enabled;
       _updatingAutoSave = true;
     });
 
@@ -73,14 +74,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await _storageService.setAutoSaveEnabled(enabled);
       if (!mounted) return;
       setState(() => _updatingAutoSave = false);
-      _showSnack(
-        enabled ? 'Save to Gallery enabled' : 'Save to Gallery disabled',
-      );
+      _showSnack(enabled ? 'Auto Save enabled' : 'Auto Save disabled');
     } catch (error, stackTrace) {
       debugPrint('Could not save auto-save setting: $error\n$stackTrace');
       if (!mounted) return;
       setState(() {
-        _saveToGallery = previousValue;
+        _autoSaveEnabled = previousValue;
         _updatingAutoSave = false;
       });
       _showSnack('Could not save this setting.');
@@ -103,8 +102,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         backgroundColor: AppColors.surfaceLight,
-        content: Text(message),
-        duration: const Duration(seconds: 1),
+        content: Text(message, style: const TextStyle(color: Colors.black)),
+        duration: kSnackBarDuration,
       ),
     );
   }
@@ -151,9 +150,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               SettingsSwitchTile(
                 icon: Icons.photo_library_outlined,
                 accentColor: AppColors.primary,
-                title: 'Save to Gallery',
-                subtitle: 'Automatically export saved statuses to Gallery',
-                value: _saveToGallery,
+                title: 'Auto Save',
+                subtitle: 'Save viewed statuses to the selected destination',
+                value: _autoSaveEnabled,
                 enabled: _settingsLoaded && !_updatingAutoSave,
                 onChanged: _setAutoSaveEnabled,
               ),

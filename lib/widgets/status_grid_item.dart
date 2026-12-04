@@ -45,7 +45,7 @@ class StatusGridItem extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(r.dp(12)),
                 border: Border.all(color: AppColors.primary, width: 2.5),
-                color: AppColors.primary.withOpacity(0.15),
+                color: AppColors.primary.withValues(alpha: 0.15),
               ),
             ),
           if (item.type == MediaType.video)
@@ -60,6 +60,30 @@ class StatusGridItem extends StatelessWidget {
                   Icons.play_arrow_rounded,
                   color: Colors.white,
                   size: r.dp(22),
+                ),
+              ),
+            ),
+          if (item.type == MediaType.video)
+            Positioned(
+              left: r.dp(7),
+              bottom: r.dp(7),
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: r.dp(7),
+                  vertical: r.dp(4),
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black87,
+                  borderRadius: BorderRadius.circular(r.dp(7)),
+                ),
+                child: Text(
+                  'VIDEO',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: r.sp(9),
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
             ),

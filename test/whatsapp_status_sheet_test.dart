@@ -42,7 +42,7 @@ void main() {
     );
 
     expect(find.text('Share to Status'), findsOneWidget);
-    expect(find.text('Business'), findsOneWidget);
+    expect(find.text('WhatsApp Business'), findsOneWidget);
     expect(find.text('WhatsApp'), findsNothing);
   });
 
@@ -61,7 +61,7 @@ void main() {
     );
 
     expect(find.text('WhatsApp'), findsOneWidget);
-    expect(find.text('Business'), findsOneWidget);
+    expect(find.text('WhatsApp Business'), findsOneWidget);
   });
 }
 
