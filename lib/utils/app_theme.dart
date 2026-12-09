@@ -31,6 +31,10 @@ class AppTheme {
           letterSpacing: -0.3,
         ),
       ),
+      snackBarTheme: const SnackBarThemeData(
+        backgroundColor: AppColors.surfaceLight,
+        contentTextStyle: TextStyle(color: Colors.black),
+      ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: AppColors.scaffoldBg,
         selectedItemColor: AppColors.primary,

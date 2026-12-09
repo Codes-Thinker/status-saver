@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:watsapp_status_sever/content/privacy_policy_content.dart';
+import 'package:watsapp_status_sever/content/support_content.dart';
 import 'package:watsapp_status_sever/providers/status_provider.dart';
 import 'package:watsapp_status_sever/screens/ad_payment_screen.dart';
 import 'package:watsapp_status_sever/screens/auto_save_screen.dart';
+import 'package:watsapp_status_sever/screens/help_support_screen.dart';
+import 'package:watsapp_status_sever/screens/privacy_policy_screen.dart';
 import 'package:watsapp_status_sever/screens/storage_cleanup.dart';
 import 'package:watsapp_status_sever/screens/status_text_maker.dart';
 import 'package:watsapp_status_sever/services/app_storage_service.dart';
@@ -60,13 +64,9 @@ class _MoreScreenState extends State<MoreScreen> {
   }
 
   void _showInfoSnack(BuildContext context, String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.surfaceLight,
-        content: Text(msg, style: const TextStyle(color: Colors.black)),
-        duration: kSnackBarDuration,
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(msg), duration: kSnackBarDuration));
   }
 
   @override
@@ -162,16 +162,24 @@ class _MoreScreenState extends State<MoreScreen> {
                   SettingsOptionTile(
                     icon: Icons.support_agent_rounded,
                     iconColor: AppColors.savedBlue,
-                    title: 'Help & Support',
-                    subtitle: 'Contact us by email',
-                    onTap: () => _showInfoSnack(context, 'Help & Support'),
+                    title: SupportContent.screenTitle,
+                    subtitle: SupportContent.contactSubtitle,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const HelpSupportScreen(),
+                      ),
+                    ),
                   ),
                   SettingsOptionTile(
                     icon: Icons.shield_outlined,
                     iconColor: AppColors.primary,
-                    title: 'Privacy Policy',
-                    subtitle: 'How we handle your data',
-                    onTap: () => _showInfoSnack(context, 'Privacy Policy'),
+                    title: PrivacyPolicyContent.screenTitle,
+                    subtitle: PrivacyPolicyContent.screenSubtitle,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const PrivacyPolicyScreen(),
+                      ),
+                    ),
                   ),
                 ],
               ),

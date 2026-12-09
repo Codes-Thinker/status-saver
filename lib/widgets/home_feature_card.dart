@@ -8,6 +8,7 @@ class DashboardFeatureCard extends StatelessWidget {
   final String subtitle;
   final String? badgeText;
   final IconData icon;
+  final Widget? iconWidget;
   final Color accentColor;
   final VoidCallback onTap;
 
@@ -18,6 +19,7 @@ class DashboardFeatureCard extends StatelessWidget {
     required this.subtitle,
     this.badgeText,
     required this.icon,
+    this.iconWidget,
     required this.accentColor,
     required this.onTap,
   });
@@ -51,7 +53,9 @@ class DashboardFeatureCard extends StatelessWidget {
                   color: accentColor,
                   borderRadius: BorderRadius.circular(r.dp(14)),
                 ),
-                child: Icon(icon, color: Colors.white, size: r.dp(22)),
+                child:
+                    iconWidget ??
+                    Icon(icon, color: Colors.white, size: r.dp(22)),
               ),
 
               // Bottom Centered Text Block

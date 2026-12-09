@@ -1,9 +1,9 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:watsapp_status_sever/screens/ad_payment_screen.dart';
 import 'package:watsapp_status_sever/screens/status_browser_screen.dart';
 import 'package:watsapp_status_sever/screens/status_text_maker.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
-import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/widgets/home_feature_card.dart';
 import 'package:watsapp_status_sever/widgets/home_promo_card.dart';
@@ -18,16 +18,26 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  void _showPlaceholderSnack(String label) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.surfaceLight,
-        content: Text(
-          '$label coming up next!',
-          style: TextStyle(color: Colors.black),
-        ),
-        duration: kSnackBarDuration,
+  Widget _whatsAppBusinessIcon(Responsive responsive) {
+    return SizedBox.square(
+      dimension: responsive.dp(26),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(
+            CupertinoIcons.chat_bubble_fill,
+            color: Colors.white,
+            size: responsive.dp(26),
+          ),
+          Text(
+            'B',
+            style: TextStyle(
+              color: AppColors.waBusinessTeal,
+              fontSize: responsive.sp(11),
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -75,9 +85,7 @@ class _HomeScreenState extends State<HomeScreen> {
             SizedBox(height: r.dp(12)),
 
             // Top Auto-Animating Cards
-            HomeTopCard(
-              onVaultTap: () => _showPlaceholderSnack('Private Vault'),
-            ),
+            const HomeTopCard(),
             SizedBox(height: r.dp(16)),
 
             // 6 Distinct Feature Cards Grid
@@ -94,7 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   title: 'WhatsApp Status',
                   subtitle: 'View & Save',
                   badgeText: 'WA',
-                  icon: Icons.chat_rounded,
+                  icon: CupertinoIcons.chat_bubble_2_fill,
                   accentColor: AppColors.waGreen,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -109,7 +117,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   title: 'WhatsApp Business',
                   subtitle: 'Business Media',
                   badgeText: 'BIZ',
-                  icon: Icons.business_center_rounded,
+                  icon: CupertinoIcons.chat_bubble_fill,
+                  iconWidget: _whatsAppBusinessIcon(r),
                   accentColor: AppColors.waBusinessTeal,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -124,7 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   title: 'Private Vault',
                   subtitle: 'PIN Protected',
                   badgeText: 'LOCK',
-                  icon: Icons.lock_rounded,
+                  icon: CupertinoIcons.lock_fill,
                   accentColor: AppColors.vaultAmber,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -136,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   variant: 5,
                   title: 'Text Status Maker',
                   subtitle: 'Create & Share',
-                  icon: Icons.text_fields_rounded,
+                  icon: CupertinoIcons.textformat,
                   accentColor: AppColors.makerPurple,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(

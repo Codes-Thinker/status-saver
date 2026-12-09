@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_nav_bar/google_nav_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:watsapp_status_sever/screens/favourite_screen.dart';
 import 'package:watsapp_status_sever/screens/more_screeen.dart';
@@ -14,6 +15,19 @@ import 'home_screen.dart';
 const int _homeTabIndex = 0;
 const Duration _exitTimeWindow = Duration(seconds: 2);
 const String _exitMessage = 'Press back again to exit';
+const Duration _navigationAnimationDuration = Duration(milliseconds: 250);
+const double _navigationIconSize = 22;
+const double _navigationTabRadius = 24;
+const double _navigationHorizontalPadding = 14;
+const double _navigationVerticalPadding = 11;
+const double _navigationIconLabelGap = 8;
+
+const List<GButton> _navigationTabs = [
+  GButton(icon: Icons.home_outlined, text: 'Home'),
+  GButton(icon: Icons.bookmark_border_rounded, text: 'Saved'),
+  GButton(icon: Icons.favorite_border_rounded, text: 'Favorites'),
+  GButton(icon: Icons.settings_outlined, text: 'Settings'),
+];
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -78,36 +92,40 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         body: IndexedStack(index: navProvider.currentIndex, children: screens),
         bottomNavigationBar: Container(
           decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: AppColors.border, width: 0.8)),
+            border: Border(
+              top: BorderSide(color: AppColors.border, width: 0.8),
+            ),
+            color: AppColors.scaffoldBg,
           ),
-          child: BottomNavigationBar(
-            currentIndex: navProvider.currentIndex,
-            onTap: navProvider.setIndex,
-            selectedFontSize: r.sp(11.5),
-            unselectedFontSize: r.sp(11),
-            iconSize: r.dp(23),
-            items: const [
-              BottomNavigationBarItem(
-                icon: Icon(Icons.home_outlined),
-                activeIcon: Icon(Icons.home_rounded),
-                label: 'Home',
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: r.dp(_navigationHorizontalPadding),
+                vertical: r.dp(8),
               ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.bookmark_border_rounded),
-                activeIcon: Icon(Icons.bookmark_rounded),
-                label: 'Saved',
+              child: GNav(
+                tabs: _navigationTabs,
+                selectedIndex: navProvider.currentIndex,
+                onTabChange: navProvider.setIndex,
+                gap: r.dp(_navigationIconLabelGap),
+                padding: EdgeInsets.symmetric(
+                  horizontal: r.dp(_navigationHorizontalPadding),
+                  vertical: r.dp(_navigationVerticalPadding),
+                ),
+                iconSize: r.dp(_navigationIconSize),
+                activeColor: AppColors.primary,
+                color: AppColors.textSecondary,
+                backgroundColor: AppColors.scaffoldBg,
+                tabBackgroundColor: AppColors.surfaceLight,
+                tabBorderRadius: r.dp(_navigationTabRadius),
+                duration: _navigationAnimationDuration,
+                textStyle: TextStyle(
+                  fontSize: r.sp(12),
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.favorite_border_rounded),
-                activeIcon: Icon(Icons.favorite_rounded),
-                label: 'Favorites',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.settings_outlined),
-                activeIcon: Icon(Icons.settings_rounded),
-                label: 'Settings',
-              ),
-            ],
+            ),
           ),
         ),
       ),

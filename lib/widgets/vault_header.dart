@@ -26,13 +26,6 @@ class VaultHeader extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: AppColors.primary,
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.28),
-                blurRadius: r.dp(22),
-                spreadRadius: r.dp(2),
-              ),
-            ],
           ),
           child: Icon(
             isUnlocked ? Icons.lock_open_rounded : Icons.lock_rounded,

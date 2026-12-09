@@ -14,11 +14,7 @@ class FavoritesScreen extends StatelessWidget {
 
   void _showSnack(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.surfaceLight,
-        content: Text(message, style: const TextStyle(color: Colors.black)),
-        duration: kSnackBarDuration,
-      ),
+      SnackBar(content: Text(message), duration: kSnackBarDuration),
     );
   }
 
@@ -154,7 +150,7 @@ class FavoritesScreen extends StatelessWidget {
                             try {
                               await statusProvider.deleteSaved(item.id);
                               if (context.mounted) {
-                                _showSnack(context, 'Deleted ${item.fileName}');
+                                _showSnack(context, 'Deleted');
                               }
                             } catch (error, stackTrace) {
                               debugPrint(

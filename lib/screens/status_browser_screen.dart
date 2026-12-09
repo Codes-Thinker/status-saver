@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:watsapp_status_sever/services/whatsapp_status_service.dart';
-import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/widgets/custom_button.dart';
@@ -112,13 +111,9 @@ class _StatusBrowserScreenState extends State<StatusBrowserScreen>
   }
 
   void _showSnack(BuildContext context, String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.surfaceLight,
-        content: Text(msg, style: const TextStyle(color: Colors.black)),
-        duration: kSnackBarDuration,
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(msg), duration: kSnackBarDuration));
   }
 
   @override

@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:watsapp_status_sever/models/status_item.dart';
 import 'package:watsapp_status_sever/providers/status_provider.dart';
 import 'package:watsapp_status_sever/services/status_export_service.dart';
-import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/widgets/status_media_preview.dart';
@@ -102,7 +101,6 @@ class _StatusViewerScreenState extends State<StatusViewerScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor: AppColors.textPrimary,
           behavior: SnackBarBehavior.floating,
           duration: kSnackBarDuration,
         ),

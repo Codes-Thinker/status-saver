@@ -75,5 +75,10 @@
             <action android:name="android.intent.action.SEND" />
             <data android:mimeType="video/*" />
         </intent>
+        <!-- Required for url_launcher to open email apps via mailto: -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="mailto" />
+        </intent>
     </queries>
 </manifest>

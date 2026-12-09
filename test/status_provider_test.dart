@@ -49,6 +49,38 @@ void main() {
     provider.dispose();
   });
 
+  test('saving a status reports Saved Media instead of Gallery', () async {
+    final root = await Directory.systemTemp.createTemp('status_save_test_');
+    addTearDown(() async {
+      if (await root.exists()) await root.delete(recursive: true);
+    });
+    final source = File('${root.path}/status.jpg');
+    await source.writeAsBytes([1, 2, 3]);
+    final exporter = _RecordingStatusExportService();
+    final provider = StatusProvider(
+      savedStatusService: SavedStatusService(supportDirectory: root),
+      statusExportService: exporter,
+    );
+    final item = StatusItem(
+      id: source.path,
+      fileName: 'status.jpg',
+      path: source.path,
+      type: MediaType.photo,
+      source: StatusSource.whatsapp,
+      date: '',
+      size: '',
+    );
+    provider.setSourceItems(StatusSource.whatsapp, [item]);
+
+    final result = await provider.saveStatus(item.id);
+
+    expect(result.ok, isTrue);
+    expect(result.message, 'Saved to Saved Media');
+    expect(item.isSaved, isTrue);
+    expect(exporter.savedItems, [item]);
+    provider.dispose();
+  });
+
   test('favoriting persists the media without marking it as saved', () async {
     final root = await Directory.systemTemp.createTemp('status_favorite_test_');
     addTearDown(() async {

@@ -9,17 +9,12 @@ import 'package:watsapp_status_sever/screens/status_text_maker.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/widgets/privacy_vault_screen.dart';
-import 'package:watsapp_status_sever/widgets/setting_banner_card.dart';
 
 class HomeTopCard extends StatefulWidget {
-  final VoidCallback? onVaultTap;
-  final VoidCallback? onMakerTap;
   final Duration autoScrollInterval;
 
   const HomeTopCard({
     super.key,
-    this.onVaultTap,
-    this.onMakerTap,
     this.autoScrollInterval = const Duration(seconds: 3),
   });
 
@@ -32,13 +27,11 @@ class _HomeTopCardState extends State<HomeTopCard> {
   Timer? _timer;
   int _activeIndex = 0;
   late final List<AutoBannerItem> _cards = [
-    // 1. WhatsApp Business (Teal -> Mint)
     AutoBannerItem(
       tag: 'WHATSAPP BUSINESS',
-      title: 'Works with\nWhatsApp Business',
-      subtitle: 'Both Personal & Business • Fast Save',
-      icon: Icons.business_center_rounded,
-      gradientColors: const [Color(0xFF14B8A6), Color(0xFF2DD4BF)],
+      title: 'WhatsApp Business\nStatus Saver',
+      subtitle: 'View and save business statuses',
+      imagePath: 'assets/watsppbussine.webp',
       onTap: (context, _) => Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) =>
@@ -46,68 +39,51 @@ class _HomeTopCardState extends State<HomeTopCard> {
         ),
       ),
     ),
-    // 2. Edit & Share (Amber -> Coral Orange)
     AutoBannerItem(
-      tag: 'EDIT & SHARE',
-      title: 'Edit & Share\nStatus Media',
-      subtitle: 'Add Text • Crop • Enhance Photos',
-      icon: Icons.edit_note_rounded,
-      gradientColors: const [Color(0xFFF59E0B), Color(0xFFFB923C)],
-      onTap: (context, _) {
-        widget.onMakerTap?.call();
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) =>
-                const TextStatusMakerScreen(), // apni maker screen ka naam
-          ),
-        );
-      },
-    ),
-    // 3. Private & Secure Vault (Indigo -> Soft Violet)
-    AutoBannerItem(
-      tag: 'PRIVATE & SECURE',
-      title: 'Private &\nSecure Vault',
-      subtitle: 'Lock Your Vault • PIN Protected',
-      icon: Icons.lock_person_rounded,
-      gradientColors: const [Color(0xFF6366F1), Color(0xFFA78BFA)],
-      onTap: (context, _) {
-        widget.onVaultTap?.call();
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const PrivacyVaultScreen()));
-      },
-    ),
-    // 4. Organize Downloads (Sky Blue -> Cyan)
-    AutoBannerItem(
-      tag: 'ORGANIZED LIBRARY',
-      title: 'Organize Your\nDownloads',
-      subtitle: 'Favorites • History • Easy Access',
-      icon: Icons.folder_special_rounded,
-      gradientColors: const [Color(0xFF0EA5E9), Color(0xFF38BDF8)],
-      onTap: (_, navProvider) => navProvider.setIndex(1),
-    ),
-    // 5. Keep Best Moments (Rose -> Soft Pink)
-    AutoBannerItem(
-      tag: 'KEEP BEST MOMENTS',
-      title: 'Keep Your Best\nMoments Forever',
-      subtitle: 'Save • Enjoy • Watch Anytime',
-      icon: Icons.photo_library_rounded,
-      gradientColors: const [Color(0xFFF43F5E), Color(0xFFFB7185)],
-      onTap: (_, navProvider) => navProvider.setIndex(2),
-    ),
-    // 6. Save Anything (Emerald -> Teal)
-    AutoBannerItem(
-      tag: 'SAVE ANYTHING',
-      title: 'Save Anything\nInstantly',
-      subtitle: 'Photos • Videos • Status Clips',
-      icon: Icons.download_for_offline_rounded,
-      gradientColors: const [Color(0xFF10B981), Color(0xFF34D399)],
+      tag: 'WHATSAPP STATUS',
+      title: 'Save WhatsApp\nStatuses',
+      subtitle: 'View and save photos and videos',
+      imagePath: 'assets/watspp.webp',
       onTap: (context, _) => Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) =>
               const StatusBrowserScreen(source: StatusSource.whatsapp),
         ),
       ),
+    ),
+    AutoBannerItem(
+      tag: 'TEXT STATUS MAKER',
+      title: 'Create a Text\nStatus',
+      subtitle: 'Choose a design and share it',
+      imagePath: 'assets/textmaker.webp',
+      onTap: (context, _) => Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const TextStatusMakerScreen())),
+    ),
+    AutoBannerItem(
+      tag: 'PRIVATE VAULT',
+      title: 'Private & Secure\nVault',
+      subtitle: 'Keep saved media protected',
+      imagePath: 'assets/privatevault.webp',
+      onTap: (context, _) {
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const PrivacyVaultScreen()));
+      },
+    ),
+    AutoBannerItem(
+      tag: 'SAVED MEDIA',
+      title: 'Saved Media\nLibrary',
+      subtitle: 'View and share saved photos and videos',
+      imagePath: 'assets/savedmedia.webp',
+      onTap: (_, navProvider) => navProvider.setIndex(1),
+    ),
+    AutoBannerItem(
+      tag: 'FAVORITES',
+      title: 'Your Favorite\nStatuses',
+      subtitle: 'Open your favorited saved media',
+      imagePath: 'assets/favourite.webp',
+      onTap: (_, navProvider) => navProvider.setIndex(2),
     ),
   ];
   @override
@@ -153,7 +129,7 @@ class _HomeTopCardState extends State<HomeTopCard> {
     return Column(
       children: [
         SizedBox(
-          height: r.bannerHeight > 80 ? r.bannerHeight : r.dp(150),
+          height: r.bannerHeight,
           child: NotificationListener<ScrollNotification>(
             onNotification: (notification) {
               if (notification is ScrollStartNotification &&
@@ -172,12 +148,8 @@ class _HomeTopCardState extends State<HomeTopCard> {
                 final card = _cards[index];
                 return Padding(
                   padding: EdgeInsets.symmetric(horizontal: r.dp(2)),
-                  child: PromoBannerCard(
-                    tag: card.tag,
-                    title: card.title,
-                    subtitle: card.subtitle,
-                    icon: card.icon,
-                    gradientColors: card.gradientColors,
+                  child: _HomePromoCard(
+                    card: card,
                     onTap: () =>
                         card.onTap(context, context.read<NavigationProvider>()),
                   ),
@@ -207,6 +179,83 @@ class _HomeTopCardState extends State<HomeTopCard> {
           }),
         ),
       ],
+    );
+  }
+}
+
+class _HomePromoCard extends StatelessWidget {
+  final AutoBannerItem card;
+  final VoidCallback onTap;
+
+  const _HomePromoCard({required this.card, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final r = Responsive(context);
+    final borderRadius = BorderRadius.circular(r.dp(18));
+
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: Material(
+        color: AppColors.surfaceCard,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(card.imagePath, fit: BoxFit.cover),
+              Padding(
+                padding: EdgeInsets.all(r.dp(16)),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: r.width * 0.68,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          card.tag,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.primaryDark,
+                            fontSize: r.sp(9.5),
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                        SizedBox(height: r.dp(6)),
+                        Text(
+                          card.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: r.sp(16),
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                          ),
+                        ),
+                        SizedBox(height: r.dp(3)),
+                        Text(
+                          card.subtitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: r.sp(11),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

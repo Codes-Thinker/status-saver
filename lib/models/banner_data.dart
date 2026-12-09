@@ -5,8 +5,7 @@ class AutoBannerItem {
   final String tag;
   final String title;
   final String subtitle;
-  final IconData icon;
-  final List<Color> gradientColors;
+  final String imagePath;
   final void Function(BuildContext context, NavigationProvider navProvider)
   onTap;
 
@@ -14,8 +13,7 @@ class AutoBannerItem {
     required this.tag,
     required this.title,
     required this.subtitle,
-    required this.icon,
-    required this.gradientColors,
+    required this.imagePath,
     required this.onTap,
   });
 }

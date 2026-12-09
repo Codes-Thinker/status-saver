@@ -22,11 +22,7 @@ class _SavedScreenState extends State<SavedScreen> {
 
   void _showSnack(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.surfaceLight,
-        content: Text(message, style: const TextStyle(color: Colors.black)),
-        duration: kSnackBarDuration,
-      ),
+      SnackBar(content: Text(message), duration: kSnackBarDuration),
     );
   }
 
@@ -141,7 +137,7 @@ class _SavedScreenState extends State<SavedScreen> {
                             try {
                               await statusProvider.deleteSaved(item.id);
                               if (mounted) {
-                                _showSnack('Deleted ${item.fileName}');
+                                _showSnack('Deleted');
                               }
                             } catch (error, stackTrace) {
                               debugPrint(
