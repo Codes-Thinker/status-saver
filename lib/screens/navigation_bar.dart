@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_nav_bar/google_nav_bar.dart';
@@ -5,10 +8,13 @@ import 'package:provider/provider.dart';
 import 'package:watsapp_status_sever/screens/favourite_screen.dart';
 import 'package:watsapp_status_sever/screens/more_screeen.dart';
 import 'package:watsapp_status_sever/screens/saved_screen.dart';
+import 'package:watsapp_status_sever/services/status_permission_prompt_service.dart';
+import 'package:watsapp_status_sever/services/status_permission_service.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/utils/double_back_exit_helper.dart';
+import 'package:watsapp_status_sever/widgets/status_permission_dialog.dart';
 import '../providers/navigation_provider.dart';
 import 'home_screen.dart';
 
@@ -21,12 +27,11 @@ const double _navigationTabRadius = 24;
 const double _navigationHorizontalPadding = 14;
 const double _navigationVerticalPadding = 11;
 const double _navigationIconLabelGap = 8;
-
 const List<GButton> _navigationTabs = [
-  GButton(icon: Icons.home_outlined, text: 'Home'),
-  GButton(icon: Icons.bookmark_border_rounded, text: 'Saved'),
-  GButton(icon: Icons.favorite_border_rounded, text: 'Favorites'),
-  GButton(icon: Icons.settings_outlined, text: 'Settings'),
+  GButton(icon: CupertinoIcons.house, text: 'Home'),
+  GButton(icon: CupertinoIcons.bookmark, text: 'Saved'),
+  GButton(icon: CupertinoIcons.heart, text: 'Favorites'),
+  GButton(icon: CupertinoIcons.settings, text: 'Settings'),
 ];
 
 class MainNavigationScreen extends StatefulWidget {
@@ -38,6 +43,42 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   DateTime? _lastBackPressTime;
+  final StatusPermissionService _statusPermissionService =
+      StatusPermissionService();
+  final StatusPermissionPromptService _permissionPromptService =
+      StatusPermissionPromptService();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_showFirstLaunchStatusPermissionPrompt());
+    });
+  }
+
+  Future<void> _showFirstLaunchStatusPermissionPrompt() async {
+    try {
+      final access = await _statusPermissionService.checkAccess();
+      if (access == StatusAccess.unsupported) return;
+
+      final shouldPrompt = await _permissionPromptService
+          .claimFirstLaunchPrompt();
+      if (!mounted || !shouldPrompt) return;
+
+      if (access == StatusAccess.granted) return;
+
+      await requestStatusFolderAccess(
+        context,
+        permissionService: _statusPermissionService,
+        promptKind: StatusPermissionPromptKind.firstLaunch,
+      );
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Could not show first-launch status permission prompt: '
+        '$error\n$stackTrace',
+      );
+    }
+  }
 
   void _handleBackPress(NavigationProvider navProvider) {
     if (!mounted) return;

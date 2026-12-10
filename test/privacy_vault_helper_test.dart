@@ -2,36 +2,55 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:watsapp_status_sever/models/status_item.dart';
+import 'package:watsapp_status_sever/providers/status_provider.dart';
 import 'package:watsapp_status_sever/services/privacy_vault_helper.dart';
-import 'package:watsapp_status_sever/services/status_export_service.dart';
+import 'package:watsapp_status_sever/services/saved_status_service.dart';
 import 'package:watsapp_status_sever/services/vault_services.dart';
 
 void main() {
-  test('Move Out saves to Gallery before removing the Vault copy', () async {
-    final root = await Directory.systemTemp.createTemp('vault_helper_test_');
-    addTearDown(() async {
-      if (await root.exists()) await root.delete(recursive: true);
-    });
+  test(
+    'Move Out adds the item to Saved Media without exporting to Gallery',
+    () async {
+      final root = await Directory.systemTemp.createTemp('vault_helper_test_');
+      addTearDown(() async {
+        if (await root.exists()) await root.delete(recursive: true);
+      });
 
-    final source = File('${root.path}/source.jpg')..writeAsBytesSync([1, 2, 3]);
-    final vault = VaultService(supportDirectory: root);
-    final item = await vault.addStatusToVault(_status(source, id: 'status-1'));
-    final exporter = _RecordingStatusExportService();
-    final helper = PrivacyVaultHelper(
-      vaultService: vault,
-      statusExportService: exporter,
-    );
+      final source = File('${root.path}/source.jpg')
+        ..writeAsBytesSync([1, 2, 3]);
+      final vault = VaultService(supportDirectory: root);
+      final item = await vault.addStatusToVault(
+        _status(source, id: 'status-1'),
+      );
+      final savedStatusService = SavedStatusService(supportDirectory: root);
+      final helper = PrivacyVaultHelper(
+        vaultService: vault,
+        savedStatusService: savedStatusService,
+      );
+      final provider = StatusProvider(
+        vaultService: vault,
+        savedStatusService: savedStatusService,
+      );
+      addTearDown(provider.dispose);
 
-    final result = await helper.moveOutToGallery(item);
+      final result = await helper.moveOutToSavedMedia(item);
+      await provider.refreshSavedStatuses();
 
-    expect(result.succeeded, isTrue);
-    expect(exporter.savedPaths, [item.filePath]);
-    expect(await File(item.filePath).exists(), isFalse);
-    expect(await source.exists(), isTrue);
-    expect(await vault.loadVaultItems(), isEmpty);
-  });
+      expect(result.succeeded, isTrue);
+      expect(result.message, 'Moved to Saved Media');
+      expect(await File(item.filePath).exists(), isFalse);
+      expect(await source.exists(), isTrue);
+      expect(await vault.loadVaultItems(), isEmpty);
+      final savedItems = await savedStatusService.loadSavedStatuses();
+      expect(savedItems, hasLength(1));
+      expect(savedItems.single.isSaved, isTrue);
+      expect(savedItems.single.path, isNot(item.filePath));
+      expect(await File(savedItems.single.path).exists(), isTrue);
+      expect(provider.getSavedByType(MediaType.photo), hasLength(1));
+    },
+  );
 
-  test('failed Gallery export keeps the item in the Vault', () async {
+  test('failed Saved Media registration keeps the item in the Vault', () async {
     final root = await Directory.systemTemp.createTemp('vault_helper_test_');
     addTearDown(() async {
       if (await root.exists()) await root.delete(recursive: true);
@@ -44,10 +63,10 @@ void main() {
     );
     final helper = PrivacyVaultHelper(
       vaultService: vault,
-      statusExportService: _RecordingStatusExportService(succeeds: false),
+      savedStatusService: _FailingSavedStatusService(),
     );
 
-    final result = await helper.moveOutToGallery(item);
+    final result = await helper.moveOutToSavedMedia(item);
 
     expect(result.succeeded, isFalse);
     expect(await File(item.filePath).exists(), isTrue);
@@ -90,18 +109,13 @@ StatusItem _status(
   );
 }
 
-class _RecordingStatusExportService extends StatusExportService {
-  final bool succeeds;
-  final List<String> savedPaths = [];
-
-  _RecordingStatusExportService({this.succeeds = true});
-
+class _FailingSavedStatusService extends SavedStatusService {
   @override
-  Future<StatusExportResult> saveStatus(StatusItem item) async {
-    savedPaths.add(item.path);
-    return StatusExportResult(
-      ok: succeeds,
-      message: succeeds ? 'Saved to Gallery' : 'Gallery save failed',
-    );
+  Future<StatusItem?> saveStatus(
+    StatusItem item, {
+    required bool isSaved,
+    required bool isFavorite,
+  }) async {
+    throw StateError('Saved Media registration failed.');
   }
 }

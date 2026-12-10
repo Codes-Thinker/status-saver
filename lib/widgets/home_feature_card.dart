@@ -3,90 +3,73 @@ import 'package:watsapp_status_sever/utils/app_colors.dart';
 import '../utils/responsive.dart';
 
 class DashboardFeatureCard extends StatelessWidget {
-  final int variant; // Kept for API compatibility
   final String title;
   final String subtitle;
-  final String? badgeText;
-  final IconData icon;
-  final Widget? iconWidget;
-  final Color accentColor;
+  final String imagePath;
   final VoidCallback onTap;
 
   const DashboardFeatureCard({
     super.key,
-    required this.variant,
     required this.title,
     required this.subtitle,
-    this.badgeText,
-    required this.icon,
-    this.iconWidget,
-    required this.accentColor,
+    required this.imagePath,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
+    final borderRadius = BorderRadius.circular(r.dp(18));
 
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(r.dp(18)),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(r.dp(18)),
-        child: Container(
-          padding: EdgeInsets.all(r.dp(14)),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceCard,
-            borderRadius: BorderRadius.circular(r.dp(18)),
-            border: Border.all(color: AppColors.border, width: 1),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // Centered Icon with its own accentColor
-              Container(
-                width: r.dp(44),
-                height: r.dp(44),
-                decoration: BoxDecoration(
-                  color: accentColor,
-                  borderRadius: BorderRadius.circular(r.dp(14)),
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        border: Border.all(color: AppColors.border, width: 1),
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(imagePath, fit: BoxFit.cover),
+                Padding(
+                  padding: EdgeInsets.all(r.dp(12)),
+                  child: Align(
+                    alignment: Alignment.bottomLeft,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: r.sp(13.5),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        SizedBox(height: r.dp(2)),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: r.sp(11),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                child:
-                    iconWidget ??
-                    Icon(icon, color: Colors.white, size: r.dp(22)),
-              ),
-
-              // Bottom Centered Text Block
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: r.sp(13.5),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  SizedBox(height: r.dp(2)),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: r.sp(11),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

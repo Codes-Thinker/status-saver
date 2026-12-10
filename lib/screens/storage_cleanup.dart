@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:watsapp_status_sever/services/app_storage_service.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
@@ -157,9 +158,7 @@ class _StorageCleanupSheetState extends State<StorageCleanupSheet> {
   }
 
   void _showSnack(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(
+    ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), duration: kSnackBarDuration),
     );
   }
@@ -250,7 +249,7 @@ class _StorageCleanupSheetState extends State<StorageCleanupSheet> {
               ],
               SizedBox(height: r.dp(16)),
               StorageItemActionCard(
-                icon: Icons.auto_fix_high_rounded,
+                icon: CupertinoIcons.trash,
                 title: 'Cache',
                 subtitle:
                     'Temporary previews and cached files • ${AppStorageService.formatBytes(usage.cacheBytes)}',
@@ -261,7 +260,7 @@ class _StorageCleanupSheetState extends State<StorageCleanupSheet> {
               ),
               SizedBox(height: r.dp(10)),
               StorageItemActionCard(
-                icon: Icons.perm_media_outlined,
+                icon: CupertinoIcons.photo,
                 title: 'Saved Media',
                 subtitle:
                     'Files stored by the app • ${AppStorageService.formatBytes(usage.savedMediaBytes)}',

@@ -70,6 +70,16 @@ class StatusProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> refreshSavedStatuses() async {
+    await initialize();
+    final savedStatuses = await _savedStatusService.loadSavedStatuses();
+    for (final item in savedStatuses) {
+      _allStatuses.removeWhere((existing) => existing.id == item.id);
+      _allStatuses.add(item);
+    }
+    notifyListeners();
+  }
+
   void setSourceItems(StatusSource source, List<StatusItem> items) {
     final incomingIds = items.map((item) => item.id).toSet();
     final previous = {

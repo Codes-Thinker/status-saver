@@ -86,8 +86,15 @@ class AutoSaveService {
           throw const FileSystemException('Status file is empty.');
         }
 
-        final identifier = _identifier(status, fileStat);
-        if (alreadySaved.contains(identifier)) continue;
+        final identifier = _identifier(status);
+        final legacyPrefix =
+            '${status.source.name}|${File(status.path).absolute.path}|';
+        if (alreadySaved.contains(identifier) ||
+            alreadySaved.any(
+              (savedIdentifier) => savedIdentifier.startsWith(legacyPrefix),
+            )) {
+          continue;
+        }
 
         await _saveToDestination(status, settings.saveDestination);
         await _settingsService.addAutoSavedIdentifier(identifier);
@@ -117,8 +124,7 @@ class AutoSaveService {
     if (!result.ok) throw FileSystemException(result.message);
   }
 
-  String _identifier(StatusItem status, FileStat stat) {
-    return '${status.source.name}|${File(status.path).absolute.path}|'
-        '${stat.size}|${stat.modified.microsecondsSinceEpoch}';
+  String _identifier(StatusItem status) {
+    return 'v2|${status.source.name}|${status.id}';
   }
 }

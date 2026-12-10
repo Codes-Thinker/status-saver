@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:watsapp_status_sever/models/status_item.dart';
@@ -5,17 +6,25 @@ import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/screens/status_viewer_screen.dart';
+import 'package:watsapp_status_sever/services/status_export_service.dart';
 import 'package:watsapp_status_sever/widgets/empty_state_view.dart';
 import 'package:watsapp_status_sever/widgets/saved_media_tile.dart';
 import '../providers/status_provider.dart';
 
 class FavoritesScreen extends StatelessWidget {
+  static final StatusExportService _statusExportService = StatusExportService();
+
   const FavoritesScreen({super.key});
 
   void _showSnack(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), duration: kSnackBarDuration),
     );
+  }
+
+  Future<void> _shareStatus(BuildContext context, StatusItem item) async {
+    final result = await _statusExportService.shareStatus(item);
+    if (context.mounted) _showSnack(context, result.message);
   }
 
   Future<void> _moveToVault(
@@ -99,7 +108,7 @@ class FavoritesScreen extends StatelessWidget {
             Expanded(
               child: favorites.isEmpty
                   ? const EmptyStateView(
-                      icon: Icons.favorite_border_rounded,
+                      icon: CupertinoIcons.heart,
                       iconColor: AppColors.favPink,
                       title: 'No favorites yet',
                       subtitle:
@@ -121,10 +130,7 @@ class FavoritesScreen extends StatelessWidget {
                             statuses: favorites,
                             initialIndex: index,
                           ),
-                          onShare: () => _showSnack(
-                            itemContext,
-                            'Sharing ${item.fileName}...',
-                          ),
+                          onShare: () => _shareStatus(itemContext, item),
                           onFavorite: () async {
                             try {
                               await statusProvider.toggleFavorite(item.id);
@@ -146,25 +152,6 @@ class FavoritesScreen extends StatelessWidget {
                           },
                           onMoveToVault: () =>
                               _moveToVault(context, statusProvider, item),
-                          onDelete: () async {
-                            try {
-                              await statusProvider.deleteSaved(item.id);
-                              if (context.mounted) {
-                                _showSnack(context, 'Deleted');
-                              }
-                            } catch (error, stackTrace) {
-                              debugPrint(
-                                'Could not delete favorite: '
-                                '$error\n$stackTrace',
-                              );
-                              if (context.mounted) {
-                                _showSnack(
-                                  context,
-                                  'Could not delete ${item.fileName}.',
-                                );
-                              }
-                            }
-                          },
                         );
                       },
                     ),

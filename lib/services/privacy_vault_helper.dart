@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:watsapp_status_sever/functions/vault_media_item.dart';
-import 'package:watsapp_status_sever/services/status_export_service.dart';
+import 'package:watsapp_status_sever/services/saved_status_service.dart';
 import 'package:watsapp_status_sever/services/vault_services.dart';
 import 'package:watsapp_status_sever/utils/vault_status_mapper.dart';
 
@@ -13,40 +13,46 @@ class VaultActionResult {
 
 class PrivacyVaultHelper {
   final VaultService vaultService;
-  final StatusExportService _statusExportService;
+  final SavedStatusService _savedStatusService;
 
   PrivacyVaultHelper({
     required this.vaultService,
-    StatusExportService? statusExportService,
-  }) : _statusExportService = statusExportService ?? StatusExportService();
+    SavedStatusService? savedStatusService,
+  }) : _savedStatusService =
+           savedStatusService ??
+           SavedStatusService(supportDirectory: vaultService.supportDirectory);
 
   Future<List<VaultMediaItem>> loadItems() {
     return vaultService.loadVaultItems();
   }
 
-  Future<VaultActionResult> moveOutToGallery(VaultMediaItem item) async {
-    var gallerySaved = false;
+  /// Moves an item out of the Private Vault back into Saved Media
+  /// instead of exporting directly to the device Gallery.
+  Future<VaultActionResult> moveOutToSavedMedia(VaultMediaItem item) async {
     try {
-      final result = await _statusExportService.saveStatus(
-        vaultItemToStatusItem(item),
+      final status = vaultItemToStatusItem(item, isInVault: false);
+      final savedStatus = await _savedStatusService.saveStatus(
+        status,
+        isSaved: true,
+        isFavorite: item.isFavorite,
       );
-      if (!result.ok) {
-        return VaultActionResult(succeeded: false, message: result.message);
+      if (savedStatus == null) {
+        throw StateError('Saved Media did not return the restored item.');
       }
 
-      gallerySaved = true;
+      // Keep the Vault copy until the Saved Media file and index are persisted.
       await vaultService.deleteVaultItem(item.id);
       return const VaultActionResult(
         succeeded: true,
-        message: 'Moved to Gallery',
+        message: 'Moved to Saved Media',
       );
     } catch (error, stackTrace) {
-      debugPrint('Could not move Vault media out: $error\n$stackTrace');
-      return VaultActionResult(
+      debugPrint(
+        'Could not move Vault media to Saved Media: $error\n$stackTrace',
+      );
+      return const VaultActionResult(
         succeeded: false,
-        message: gallerySaved
-            ? 'Saved to Gallery, but could not remove the Vault copy.'
-            : 'Could not move this item to Gallery.',
+        message: 'Could not move this item to Saved Media.',
       );
     }
   }

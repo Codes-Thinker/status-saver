@@ -1,16 +1,18 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 
 enum StatusEditorTab {
-  text('Text', Icons.edit_outlined),
-  font('Font', Icons.text_fields_rounded),
-  color('Color', Icons.palette_outlined),
-  background('Background', Icons.wallpaper_rounded),
-  size('Size', Icons.format_size_rounded);
+  text('Text', CupertinoIcons.pencil),
+  font('Font', CupertinoIcons.textformat),
+  color('Color', CupertinoIcons.paintbrush),
+  background('Background', CupertinoIcons.photo),
+  size('Size', CupertinoIcons.textformat_size);
 
   final String label;
   final IconData icon;
+
   const StatusEditorTab(this.label, this.icon);
 }
 
@@ -64,7 +66,7 @@ class StatusEditorPanel extends StatelessWidget {
     required this.onTextColorChanged,
     required this.backgrounds,
     required this.bgIndex,
-    required this.onBgChanged,   
+    required this.onBgChanged,
     required this.scale,
     required this.onScaleChanged,
     required this.onSave,
@@ -323,14 +325,14 @@ class StatusEditorPanel extends StatelessWidget {
   Widget _buildActions(Responsive r) {
     return Row(
       children: [
-        _SmallBtn(icon: Icons.download_rounded, onTap: onSave),
+        _SmallBtn(icon: CupertinoIcons.arrow_down_to_line, onTap: onSave),
         SizedBox(width: r.dp(8)),
-        _SmallBtn(icon: Icons.share_rounded, onTap: onShare),
+        _SmallBtn(icon: CupertinoIcons.share, onTap: onShare),
         SizedBox(width: r.dp(10)),
         Expanded(
           child: ElevatedButton.icon(
             onPressed: onPost,
-            icon: Icon(Icons.send_rounded, size: r.dp(18)),
+            icon: Icon(CupertinoIcons.paperplane, size: r.dp(18)),
             label: const Text('Post to Status'),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,

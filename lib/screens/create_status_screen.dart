@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:watsapp_status_sever/models/status_editro_data.dart';
 import 'package:watsapp_status_sever/models/status_template.dart';
 import 'package:watsapp_status_sever/services/status_export_service.dart';
+import 'package:watsapp_status_sever/services/status_permission_service.dart';
 import 'package:watsapp_status_sever/services/whatsapp_target_service.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
 import 'package:watsapp_status_sever/widgets/status_editor_panel.dart';
 import 'package:watsapp_status_sever/widgets/status_preview_card.dart';
+import 'package:watsapp_status_sever/widgets/status_permission_dialog.dart';
 import 'package:watsapp_status_sever/widgets/whatsapp_status_sheet.dart';
 
 class CreateStatusScreen extends StatefulWidget {
@@ -22,6 +24,8 @@ class CreateStatusScreen extends StatefulWidget {
 class _CreateStatusScreenState extends State<CreateStatusScreen> {
   final GlobalKey _previewKey = GlobalKey();
   final StatusExportService _export = StatusExportService();
+  final StatusPermissionService _statusPermissionService =
+      StatusPermissionService();
   final WhatsAppTargetService _whatsAppTargetService = WhatsAppTargetService();
 
   late final TextEditingController _controller;
@@ -92,6 +96,32 @@ class _CreateStatusScreenState extends State<CreateStatusScreen> {
     }
 
     setState(() => _busy = true);
+    late final StatusAccess access;
+    try {
+      access = await requestStatusFolderAccess(
+        context,
+        permissionService: _statusPermissionService,
+        promptKind: StatusPermissionPromptKind.postToStatus,
+      );
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Could not check status permission before posting: '
+        '$error\n$stackTrace',
+      );
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _msg('Could not check status access.');
+      return;
+    }
+    if (!mounted) return;
+    if (access != StatusAccess.granted) {
+      setState(() => _busy = false);
+      if (access == StatusAccess.unsupported) {
+        _msg('Posting to WhatsApp is available on Android only.');
+      }
+      return;
+    }
+
     late final List<WhatsAppTarget> targets;
     try {
       targets = await _whatsAppTargetService.getInstalledTargets();

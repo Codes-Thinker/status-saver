@@ -8,6 +8,7 @@ class PromoBannerCard extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final List<Color> gradientColors;
+  final String? backgroundImageAsset;
   final VoidCallback? onTap;
 
   const PromoBannerCard({
@@ -17,12 +18,14 @@ class PromoBannerCard extends StatelessWidget {
     required this.subtitle,
     required this.icon,
     required this.gradientColors,
+    this.backgroundImageAsset,
     this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
+    final promoImage = backgroundImageAsset;
     final accentColor = gradientColors.isNotEmpty
         ? gradientColors.first
         : AppColors.primary;
@@ -34,11 +37,18 @@ class PromoBannerCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(r.dp(18)),
         child: Container(
-          padding: EdgeInsets.all(r.dp(14)),
+          height: r.dp(120),
+          padding: EdgeInsets.symmetric(horizontal: r.dp(16)),
           decoration: BoxDecoration(
             color: AppColors.surfaceLight,
             borderRadius: BorderRadius.circular(r.dp(18)),
             border: Border.all(color: AppColors.border, width: 1),
+            image: promoImage == null
+                ? null
+                : DecorationImage(
+                    image: AssetImage(promoImage),
+                    fit: BoxFit.cover,
+                  ),
           ),
           child: Row(
             children: [
@@ -94,16 +104,19 @@ class PromoBannerCard extends StatelessWidget {
                   ],
                 ),
               ),
-              SizedBox(width: r.dp(12)),
-              Container(
-                width: r.dp(52),
-                height: r.dp(52),
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(r.dp(14)),
+              if (promoImage == null) ...[
+                SizedBox(width: r.dp(12)),
+                Container(
+                  width: r.dp(52),
+                  height: r.dp(52),
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(r.dp(14)),
+                  ),
+                  child: Icon(icon, color: accentColor, size: r.dp(25)),
                 ),
-                child: Icon(icon, color: accentColor, size: r.dp(25)),
-              ),
+              ] else
+                SizedBox(width: r.dp(64)),
             ],
           ),
         ),

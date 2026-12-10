@@ -139,7 +139,8 @@ class AutoSaveScreen extends StatelessWidget {
                       label: 'Photos',
                       icon: Icons.image_outlined,
                       selected:
-                          settings.autoSaveMediaType == AutoSaveMediaType.photos,
+                          settings.autoSaveMediaType ==
+                          AutoSaveMediaType.photos,
                       onTap: () => unawaited(
                         _updateSettings(
                           context,
@@ -155,7 +156,8 @@ class AutoSaveScreen extends StatelessWidget {
                       label: 'Videos',
                       icon: Icons.videocam_outlined,
                       selected:
-                          settings.autoSaveMediaType == AutoSaveMediaType.videos,
+                          settings.autoSaveMediaType ==
+                          AutoSaveMediaType.videos,
                       onTap: () => unawaited(
                         _updateSettings(
                           context,
@@ -230,7 +232,8 @@ class AutoSaveScreen extends StatelessWidget {
         ),
       ),
       body: SafeArea(
-        child: controller.isLoading ||
+        child:
+            controller.isLoading ||
                 (settings == null && controller.errorMessage == null)
             ? const Center(
                 child: CircularProgressIndicator(color: AppColors.primary),
@@ -246,8 +249,7 @@ class AutoSaveScreen extends StatelessWidget {
                       style: const TextStyle(color: AppColors.textSecondary),
                     ),
                     TextButton(
-                      onPressed: () =>
-                          unawaited(controller.loadSettings()),
+                      onPressed: () => unawaited(controller.loadSettings()),
                       child: const Text('Try again'),
                     ),
                   ],

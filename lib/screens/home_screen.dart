@@ -1,5 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:watsapp_status_sever/providers/navigation_provider.dart';
 import 'package:watsapp_status_sever/screens/ad_payment_screen.dart';
 import 'package:watsapp_status_sever/screens/status_browser_screen.dart';
 import 'package:watsapp_status_sever/screens/status_text_maker.dart';
@@ -18,30 +20,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  Widget _whatsAppBusinessIcon(Responsive responsive) {
-    return SizedBox.square(
-      dimension: responsive.dp(26),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(
-            CupertinoIcons.chat_bubble_fill,
-            color: Colors.white,
-            size: responsive.dp(26),
-          ),
-          Text(
-            'B',
-            style: TextStyle(
-              color: AppColors.waBusinessTeal,
-              fontSize: responsive.sp(11),
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
@@ -75,7 +53,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     MaterialPageRoute(builder: (_) => const AdFreeScreen()),
                   ),
                   icon: Icon(
-                    Icons.workspace_premium_rounded,
+                    CupertinoIcons.star_circle_fill,
                     color: AppColors.primary,
                     size: r.dp(24),
                   ),
@@ -88,7 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const HomeTopCard(),
             SizedBox(height: r.dp(16)),
 
-            // 6 Distinct Feature Cards Grid
+            // Home feature cards
             GridView.count(
               crossAxisCount: r.featureGridColumns,
               shrinkWrap: true,
@@ -98,12 +76,9 @@ class _HomeScreenState extends State<HomeScreen> {
               childAspectRatio: r.dashboardCardAspectRatio,
               children: [
                 DashboardFeatureCard(
-                  variant: 0,
                   title: 'WhatsApp Status',
                   subtitle: 'View & Save',
-                  badgeText: 'WA',
-                  icon: CupertinoIcons.chat_bubble_2_fill,
-                  accentColor: AppColors.waGreen,
+                  imagePath: 'assets/featurecrad/image.png_1b535fd0.jpg',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const StatusBrowserScreen(
@@ -113,13 +88,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 DashboardFeatureCard(
-                  variant: 1,
                   title: 'WhatsApp Business',
                   subtitle: 'Business Media',
-                  badgeText: 'BIZ',
-                  icon: CupertinoIcons.chat_bubble_fill,
-                  iconWidget: _whatsAppBusinessIcon(r),
-                  accentColor: AppColors.waBusinessTeal,
+                  imagePath: 'assets/featurecrad/image.png_b701b42a.jpg',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const StatusBrowserScreen(
@@ -129,12 +100,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 DashboardFeatureCard(
-                  variant: 4,
                   title: 'Private Vault',
                   subtitle: 'PIN Protected',
-                  badgeText: 'LOCK',
-                  icon: CupertinoIcons.lock_fill,
-                  accentColor: AppColors.vaultAmber,
+                  imagePath: 'assets/featurecrad/pvv.webp',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const PrivacyVaultScreen(),
@@ -142,16 +110,20 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 DashboardFeatureCard(
-                  variant: 5,
                   title: 'Text Status Maker',
                   subtitle: 'Create & Share',
-                  icon: CupertinoIcons.textformat,
-                  accentColor: AppColors.makerPurple,
+                  imagePath: 'assets/featurecrad/stt.webp',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const TextStatusMakerScreen(),
                     ),
                   ),
+                ),
+                DashboardFeatureCard(
+                  title: 'Favorites',
+                  subtitle: 'Your favorite statuses',
+                  imagePath: 'assets/featurecrad/image.png_4fb00592.jpg',
+                  onTap: () => context.read<NavigationProvider>().setIndex(2),
                 ),
               ],
             ),

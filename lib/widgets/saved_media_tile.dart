@@ -10,7 +10,7 @@ class SavedMediaTile extends StatelessWidget {
   final VoidCallback onShare;
   final VoidCallback onFavorite;
   final VoidCallback onMoveToVault;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
 
   const SavedMediaTile({
     super.key,
@@ -19,7 +19,7 @@ class SavedMediaTile extends StatelessWidget {
     required this.onShare,
     required this.onFavorite,
     required this.onMoveToVault,
-    required this.onDelete,
+    this.onDelete,
   });
 
   @override
@@ -99,7 +99,7 @@ class SavedMediaTile extends StatelessWidget {
                 if (value == 'share') onShare();
                 if (value == 'fav') onFavorite();
                 if (value == 'vault') onMoveToVault();
-                if (value == 'delete') onDelete();
+                if (value == 'delete') onDelete?.call();
               },
               itemBuilder: (context) => [
                 PopupMenuItem(
@@ -120,16 +120,17 @@ class SavedMediaTile extends StatelessWidget {
                     style: TextStyle(fontSize: r.sp(13.5)),
                   ),
                 ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Text(
-                    'Delete',
-                    style: TextStyle(
-                      color: AppColors.danger,
-                      fontSize: r.sp(13.5),
+                if (onDelete != null)
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(
+                      'Delete',
+                      style: TextStyle(
+                        color: AppColors.danger,
+                        fontSize: r.sp(13.5),
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ],

@@ -30,22 +30,21 @@ class StatusPermissionService {
     }
   }
 
-  /// Requests access and opens app settings when Android permanently denies it.
+  /// Requests the access required to inspect shared WhatsApp status folders.
   Future<StatusAccess> requestAccess() async {
     if (!Platform.isAndroid) return StatusAccess.unsupported;
 
     try {
       final permission = await _storagePermission();
-      var status = await permission.status;
-      if (status.isPermanentlyDenied) {
-        await openAppSettings();
+      final currentStatus = await permission.status;
+      if (currentStatus.isGranted) return StatusAccess.granted;
+      if (currentStatus.isPermanentlyDenied) {
         return StatusAccess.permanentlyDenied;
       }
 
-      status = await permission.request();
+      final status = await permission.request();
       if (status.isGranted) return StatusAccess.granted;
       if (status.isPermanentlyDenied) {
-        await openAppSettings();
         return StatusAccess.permanentlyDenied;
       }
       return StatusAccess.denied;
@@ -54,6 +53,28 @@ class StatusPermissionService {
         'Could not request status-folder permission: $error\n$stackTrace',
       );
       return StatusAccess.denied;
+    }
+  }
+
+  /// Opens the relevant Android settings page after an explanation is shown.
+  Future<bool> openPermissionSettings() async {
+    if (!Platform.isAndroid) return false;
+
+    try {
+      final androidInfo = await _deviceInfo.androidInfo;
+      if (androidInfo.version.sdkInt >= 30) {
+        final permission = Permission.manageExternalStorage;
+        if ((await permission.status).isGranted) return true;
+        await permission.request();
+        return true;
+      }
+      return await openAppSettings();
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Could not open status-folder permission settings: '
+        '$error\n$stackTrace',
+      );
+      return false;
     }
   }
 

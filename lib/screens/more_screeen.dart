@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:watsapp_status_sever/content/privacy_policy_content.dart';
@@ -38,6 +39,7 @@ class _MoreScreenState extends State<MoreScreen> {
     try {
       final usage = await _storageService.getStorageUsage();
       if (!mounted) return;
+
       setState(() {
         _storageSummary =
             '${AppStorageService.formatBytes(usage.totalBytes)} used • '
@@ -47,6 +49,7 @@ class _MoreScreenState extends State<MoreScreen> {
     } catch (error, stackTrace) {
       debugPrint('Could not calculate app storage: $error\n$stackTrace');
       if (!mounted) return;
+
       setState(() => _storageSummary = 'Storage usage unavailable');
       _showInfoSnack(context, 'Could not calculate app storage.');
     }
@@ -54,11 +57,13 @@ class _MoreScreenState extends State<MoreScreen> {
 
   Future<void> _openStorageCleanup() async {
     final statusProvider = context.read<StatusProvider>();
+
     await showStorageCleanupSheet(
       context,
       storageService: _storageService,
       onSavedMediaCleared: statusProvider.clearSavedStatuses,
     );
+
     if (!mounted) return;
     await _refreshStorageSummary();
   }
@@ -99,7 +104,8 @@ class _MoreScreenState extends State<MoreScreen> {
               tag: 'PRO UNLOCK',
               title: 'Remove Ads',
               subtitle: 'Enjoy Status Saver without any ads',
-              icon: Icons.workspace_premium_rounded,
+              icon: CupertinoIcons.star_circle_fill,
+              backgroundImageAsset: 'assets/featurecrad/proo.jpeg',
               gradientColors: const [
                 Color(0xFF0D9488),
                 Color(0xFF0284C7),
@@ -109,80 +115,117 @@ class _MoreScreenState extends State<MoreScreen> {
                 context,
               ).push(MaterialPageRoute(builder: (_) => const AdFreeScreen())),
             ),
+
             SizedBox(height: r.dp(16)),
 
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.surfaceCard,
-                borderRadius: BorderRadius.circular(r.dp(20)),
-                border: Border.all(
-                  color: AppColors.border.withValues(alpha: 0.7),
+            Column(
+              children: [
+                SettingsOptionTile(
+                  icon: CupertinoIcons.arrow_down_circle_fill,
+                  iconColor: AppColors.primary,
+                  title: 'Auto Save',
+                  subtitle: 'Save new statuses automatically',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const AutoSaveScreen()),
+                  ),
                 ),
-              ),
-              child: Column(
-                children: [
-                  SettingsOptionTile(
-                    icon: Icons.autorenew_rounded,
-                    iconColor: AppColors.primary,
-                    title: 'Auto Save',
-                    subtitle: 'Save new statuses automatically',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const AutoSaveScreen()),
+
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: r.dp(20)),
+                  child: Divider(
+                    color: AppColors.border.withValues(alpha: 0.6),
+                    height: 1,
+                  ),
+                ),
+
+                SettingsOptionTile(
+                  icon: CupertinoIcons.archivebox,
+                  iconColor: AppColors.savedBlue,
+                  title: 'Storage',
+                  subtitle: _storageSummary,
+                  onTap: _openStorageCleanup,
+                ),
+
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: r.dp(20)),
+                  child: Divider(
+                    color: AppColors.border.withValues(alpha: 0.6),
+                    height: 1,
+                  ),
+                ),
+
+                SettingsOptionTile(
+                  icon: CupertinoIcons.lock_fill,
+                  iconColor: AppColors.vaultAmber,
+                  title: 'Private Vault',
+                  subtitle: 'Hide & protect with PIN',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const PrivacyVaultScreen(),
                     ),
                   ),
-                  SettingsOptionTile(
-                    icon: Icons.storage_rounded,
-                    iconColor: AppColors.savedBlue,
-                    title: 'Storage',
-                    subtitle: _storageSummary,
-                    onTap: _openStorageCleanup,
+                ),
+
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: r.dp(20)),
+                  child: Divider(
+                    color: AppColors.border.withValues(alpha: 0.6),
+                    height: 1,
                   ),
-                  SettingsOptionTile(
-                    icon: Icons.lock_rounded,
-                    iconColor: AppColors.vaultAmber,
-                    title: 'Private Vault',
-                    subtitle: 'Hide & protect with PIN',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const PrivacyVaultScreen(),
-                      ),
+                ),
+
+                SettingsOptionTile(
+                  icon: CupertinoIcons.textformat,
+                  iconColor: AppColors.makerPurple,
+                  title: 'Text Status Maker',
+                  subtitle: 'Create your own status',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const TextStatusMakerScreen(),
                     ),
                   ),
-                  SettingsOptionTile(
-                    icon: Icons.text_fields_rounded,
-                    iconColor: AppColors.makerPurple,
-                    title: 'Text Status Maker',
-                    subtitle: 'Create your own status',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const TextStatusMakerScreen(),
-                      ),
+                ),
+
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: r.dp(20)),
+                  child: Divider(
+                    color: AppColors.border.withValues(alpha: 0.6),
+                    height: 1,
+                  ),
+                ),
+
+                SettingsOptionTile(
+                  icon: CupertinoIcons.headphones,
+                  iconColor: AppColors.savedBlue,
+                  title: SupportContent.screenTitle,
+                  subtitle: SupportContent.contactSubtitle,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const HelpSupportScreen(),
                     ),
                   ),
-                  SettingsOptionTile(
-                    icon: Icons.support_agent_rounded,
-                    iconColor: AppColors.savedBlue,
-                    title: SupportContent.screenTitle,
-                    subtitle: SupportContent.contactSubtitle,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const HelpSupportScreen(),
-                      ),
+                ),
+
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: r.dp(20)),
+                  child: Divider(
+                    color: AppColors.border.withValues(alpha: 0.6),
+                    height: 1,
+                  ),
+                ),
+
+                SettingsOptionTile(
+                  icon: CupertinoIcons.shield_lefthalf_fill,
+                  iconColor: AppColors.primary,
+                  title: PrivacyPolicyContent.screenTitle,
+                  subtitle: PrivacyPolicyContent.screenSubtitle,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const PrivacyPolicyScreen(),
                     ),
                   ),
-                  SettingsOptionTile(
-                    icon: Icons.shield_outlined,
-                    iconColor: AppColors.primary,
-                    title: PrivacyPolicyContent.screenTitle,
-                    subtitle: PrivacyPolicyContent.screenSubtitle,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const PrivacyPolicyScreen(),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ],
         ),

@@ -33,18 +33,42 @@ class StatusExportService {
     required WhatsAppTarget target,
     double pixelRatio = 3,
   }) async {
+    File? file;
     try {
-      final file = await _captureToTempFile(
-        boundaryKey,
-        pixelRatio: pixelRatio,
+      file = await _captureToTempFile(boundaryKey, pixelRatio: pixelRatio);
+    } catch (error, stackTrace) {
+      debugPrint('Could not capture status image: $error\n$stackTrace');
+      return StatusExportResult(
+        ok: false,
+        message: 'Could not prepare the status image.',
       );
-      if (file == null) {
+    }
+
+    if (file == null) {
+      return const StatusExportResult(
+        ok: false,
+        message: 'Could not capture the status. Try again.',
+      );
+    }
+
+    try {
+      final exists = await file.exists();
+      final size = exists ? await file.length() : 0;
+      debugPrint(
+        'Prepared WhatsApp status image: '
+        'path=${file.path}, exists=$exists, sizeBytes=$size',
+      );
+      if (!exists || size <= 0) {
         return const StatusExportResult(
           ok: false,
-          message: 'Could not capture the status. Try again.',
+          message: 'Could not prepare the status image.',
         );
       }
 
+      debugPrint(
+        'Requesting WhatsApp share: '
+        'package=${target.packageName}, mimeType=image/png',
+      );
       await _whatsAppTargetService.shareFileToTarget(
         packageName: target.packageName,
         filePath: file.path,
@@ -55,16 +79,19 @@ class StatusExportService {
         message: 'Opened ${target.name}. Choose My Status to continue.',
       );
     } on PlatformException catch (error, stackTrace) {
-      debugPrint('Could not open WhatsApp target: $error\n$stackTrace');
+      debugPrint(
+        'WhatsApp share failed: code=${error.code}, '
+        'message=${error.message}, details=${error.details}\n$stackTrace',
+      );
       return StatusExportResult(
         ok: false,
         message: _whatsAppErrorMessage(error),
       );
     } catch (error, stackTrace) {
-      debugPrint('Could not post status to WhatsApp: $error\n$stackTrace');
+      debugPrint('Could not hand off status image: $error\n$stackTrace');
       return const StatusExportResult(
         ok: false,
-        message: 'Could not open the selected WhatsApp app.',
+        message: 'Could not share the status image.',
       );
     }
   }
@@ -259,6 +286,15 @@ class StatusExportService {
       '${dir.path}/status_${DateTime.now().millisecondsSinceEpoch}.png',
     );
     await file.writeAsBytes(bytes, flush: true);
+    final exists = await file.exists();
+    final size = exists ? await file.length() : 0;
+    debugPrint(
+      'Wrote status image: path=${file.path}, '
+      'exists=$exists, sizeBytes=$size',
+    );
+    if (!exists || size <= 0) {
+      throw FileSystemException('Captured status image is empty.', file.path);
+    }
     return file;
   }
 
@@ -303,15 +339,43 @@ class StatusExportService {
   }
 
   String _whatsAppErrorMessage(PlatformException error) {
+    debugPrint('WhatsApp Error Code: ${error.code}');
+    debugPrint('WhatsApp Error Message: ${error.message}');
+
     switch (error.code) {
       case 'APP_NOT_INSTALLED':
-        return 'That WhatsApp app is no longer installed.';
+        return 'WhatsApp is not installed.';
+
+      case 'PACKAGE_CHECK_FAILED':
+        return 'Could not check installed WhatsApp apps.';
+
       case 'FILE_NOT_FOUND':
-        return 'The status image is no longer available.';
+        return 'Status image file was not found.';
+
       case 'NO_HANDLER':
-        return 'The selected WhatsApp app cannot receive this status.';
+        return 'WhatsApp cannot receive this image.';
+
+      case 'SECURITY_ERROR':
+        return 'Permission denied while sharing the image.';
+
+      case 'INVALID_FILE':
+        return 'Invalid status image file.';
+
+      case 'FILE_ERROR':
+        return 'Could not access the status image.';
+
+      case 'UNSUPPORTED_PACKAGE':
+        return 'Unsupported WhatsApp application.';
+
+      case 'INVALID_ARGUMENT':
+      case 'INVALID_MEDIA':
+        return 'Invalid image or sharing information.';
+
+      case 'SHARE_FAILED':
+        return 'Could not hand off the image to WhatsApp.';
+
       default:
-        return 'Could not open the selected WhatsApp app.';
+        return 'Could not share the status (error ${error.code}).';
     }
   }
 

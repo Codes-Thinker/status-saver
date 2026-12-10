@@ -1,8 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
+import 'package:watsapp_status_sever/services/status_export_service.dart';
 import 'package:watsapp_status_sever/widgets/empty_state_view.dart';
 import 'package:watsapp_status_sever/widgets/media_switcher.dart';
 import 'package:watsapp_status_sever/widgets/saved_media_tile.dart';
@@ -18,12 +20,18 @@ class SavedScreen extends StatefulWidget {
 }
 
 class _SavedScreenState extends State<SavedScreen> {
+  final StatusExportService _statusExportService = StatusExportService();
   int _selectedTypeIndex = 0; // 0 = Photos, 1 = Videos
 
   void _showSnack(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), duration: kSnackBarDuration),
     );
+  }
+
+  Future<void> _shareStatus(StatusItem item) async {
+    final result = await _statusExportService.shareStatus(item);
+    if (mounted) _showSnack(result.message);
   }
 
   Future<void> _moveToVault(StatusProvider provider, StatusItem item) async {
@@ -87,7 +95,7 @@ class _SavedScreenState extends State<SavedScreen> {
             Expanded(
               child: items.isEmpty
                   ? EmptyStateView(
-                      icon: Icons.bookmark_border_rounded,
+                      icon: CupertinoIcons.bookmark,
                       title: 'No saved $emptyLabel yet',
                       subtitle:
                           'Statuses you save from WhatsApp will appear here',
@@ -108,8 +116,7 @@ class _SavedScreenState extends State<SavedScreen> {
                             statuses: items,
                             initialIndex: index,
                           ),
-                          onShare: () =>
-                              _showSnack('Sharing ${item.fileName}...'),
+                          onShare: () => _shareStatus(item),
                           onFavorite: () async {
                             try {
                               final isFavorite = await statusProvider

@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:watsapp_status_sever/services/status_permission_service.dart';
 import 'package:watsapp_status_sever/services/whatsapp_status_service.dart';
 import 'package:watsapp_status_sever/utils/app_durations.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
@@ -9,6 +11,7 @@ import 'package:watsapp_status_sever/widgets/custom_button.dart';
 import 'package:watsapp_status_sever/widgets/empty_state_view.dart';
 import 'package:watsapp_status_sever/widgets/media_switcher.dart';
 import 'package:watsapp_status_sever/widgets/status_grid_item.dart';
+import 'package:watsapp_status_sever/widgets/status_permission_dialog.dart';
 import 'package:watsapp_status_sever/screens/status_viewer_screen.dart';
 import '../models/status_item.dart';
 import '../providers/status_provider.dart';
@@ -24,7 +27,10 @@ class StatusBrowserScreen extends StatefulWidget {
 
 class _StatusBrowserScreenState extends State<StatusBrowserScreen>
     with WidgetsBindingObserver {
-  final WhatsAppStatusService _statusService = WhatsAppStatusService();
+  final StatusPermissionService _permissionService = StatusPermissionService();
+  late final WhatsAppStatusService _statusService = WhatsAppStatusService(
+    permissionService: _permissionService,
+  );
 
   int _selectedTypeIndex = 0; // 0 = Photos, 1 = Videos
   bool _loading = true;
@@ -92,7 +98,17 @@ class _StatusBrowserScreenState extends State<StatusBrowserScreen>
 
   Future<void> _allowAccess() async {
     setState(() => _loading = true);
-    await _statusService.requestAccess();
+    try {
+      await requestStatusFolderAccess(
+        context,
+        permissionService: _permissionService,
+        promptKind: StatusPermissionPromptKind.browseStatuses,
+      );
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Could not complete status access request: $error\n$stackTrace',
+      );
+    }
     if (!mounted) return;
     await _loadStatuses();
   }
@@ -157,7 +173,7 @@ class _StatusBrowserScreenState extends State<StatusBrowserScreen>
             if (!isSelectionMode)
               IconButton(
                 tooltip: 'Refresh statuses',
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const Icon(CupertinoIcons.refresh),
                 onPressed: _loading ? null : _loadStatuses,
               ),
           ],

@@ -75,6 +75,12 @@ flutter:
     - assets/privatevault.webp
     - assets/savedmedia.webp
     - assets/favourite.webp
+    - assets/featurecrad/image.png_1b535fd0.jpg
+    - assets/featurecrad/image.png_b701b42a.jpg
+    - assets/featurecrad/image.png_4fb00592.jpg
+    - assets/featurecrad/pvv.webp
+    - assets/featurecrad/stt.webp
+    - assets/featurecrad/proo.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

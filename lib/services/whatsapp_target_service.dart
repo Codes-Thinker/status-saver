@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 enum WhatsAppTargetType { personal, business }
@@ -36,17 +37,26 @@ class WhatsAppTargetService {
 
   Future<List<WhatsAppTarget>> getInstalledTargets() async {
     _ensureAndroid();
-    final packages = await _channel.invokeListMethod<String>(
-      'getInstalledWhatsAppPackages',
-    );
-    if (packages == null) {
-      throw PlatformException(
-        code: 'EMPTY_PACKAGE_RESULT',
-        message: 'Could not check installed WhatsApp apps.',
+    try {
+      final packages = await _channel.invokeListMethod<String>(
+        'getInstalledWhatsAppPackages',
       );
-    }
+      if (packages == null) {
+        throw PlatformException(
+          code: 'EMPTY_PACKAGE_RESULT',
+          message: 'Could not check installed WhatsApp apps.',
+        );
+      }
 
-    return filterInstalledPackages(packages);
+      debugPrint('WhatsApp packages detected: ${packages.join(', ')}');
+      return filterInstalledPackages(packages);
+    } on PlatformException catch (error, stackTrace) {
+      debugPrint(
+        'WhatsApp package detection failed: code=${error.code}, '
+        'message=${error.message}, details=${error.details}\n$stackTrace',
+      );
+      rethrow;
+    }
   }
 
   static List<WhatsAppTarget> filterInstalledPackages(
@@ -74,11 +84,23 @@ class WhatsAppTargetService {
       );
     }
 
-    await _channel.invokeMethod<void>('shareFileToWhatsApp', {
-      'packageName': packageName,
-      'filePath': filePath,
-      'mimeType': mimeType,
-    });
+    debugPrint(
+      'Sending WhatsApp share request: package=$packageName, '
+      'filePath=$filePath, mimeType=$mimeType',
+    );
+    try {
+      await _channel.invokeMethod<void>('shareFileToWhatsApp', {
+        'packageName': packageName,
+        'filePath': filePath,
+        'mimeType': mimeType,
+      });
+    } on PlatformException catch (error, stackTrace) {
+      debugPrint(
+        'WhatsApp MethodChannel failed: code=${error.code}, '
+        'message=${error.message}, details=${error.details}\n$stackTrace',
+      );
+      rethrow;
+    }
   }
 
   void _ensureAndroid() {

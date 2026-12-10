@@ -44,11 +44,50 @@ void main() {
     final secondRun = await service.saveStatuses([
       _status(photo, MediaType.photo),
     ]);
+    await photo.writeAsBytes([1, 2, 3, 4]);
+    await photo.setLastModified(DateTime.now().add(const Duration(seconds: 1)));
+    final thirdRun = await service.saveStatuses([
+      _status(photo, MediaType.photo),
+    ]);
 
     expect(firstRun.savedCount, 1);
     expect(firstRun.failedCount, 0);
     expect(secondRun.savedCount, 0);
+    expect(thirdRun.savedCount, 0);
     expect(exporter.savedPaths, [photo.path]);
+  });
+
+  test('recognizes auto-saved identifiers from the previous format', () async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final root = await Directory.systemTemp.createTemp(
+      'auto_save_legacy_id_test_',
+    );
+    addTearDown(() async {
+      if (await root.exists()) await root.delete(recursive: true);
+    });
+
+    final photo = File('${root.path}/photo.jpg')..writeAsBytesSync([1, 2]);
+    final settings = AutoSaveSettingsService(preferences: preferences);
+    final stat = await photo.stat();
+    await settings.addAutoSavedIdentifier(
+      '${StatusSource.whatsapp.name}|${photo.absolute.path}|'
+      '${stat.size}|${stat.modified.microsecondsSinceEpoch}',
+    );
+    await settings.saveSettings(const AutoSaveSettings(autoSaveEnabled: true));
+    final exporter = _RecordingExporter();
+    final service = AutoSaveService(
+      settingsService: settings,
+      statusExportService: exporter,
+    );
+
+    final result = await service.saveStatuses([
+      _status(photo, MediaType.photo),
+    ]);
+
+    expect(result.savedCount, 0);
+    expect(result.failedCount, 0);
+    expect(exporter.savedPaths, isEmpty);
   });
 
   test('does nothing when auto-save is disabled', () async {
@@ -203,9 +242,15 @@ void main() {
 
       final firstRun = await service.saveStatuses([status]);
       final secondRun = await service.saveStatuses([status]);
+      await photo.writeAsBytes([1, 2, 3, 4]);
+      await photo.setLastModified(
+        DateTime.now().add(const Duration(seconds: 1)),
+      );
+      final thirdRun = await service.saveStatuses([status]);
 
       expect(firstRun.savedCount, 1);
       expect(secondRun.savedCount, 0);
+      expect(thirdRun.savedCount, 0);
       expect(await vault.loadVaultItems(), hasLength(1));
     },
   );

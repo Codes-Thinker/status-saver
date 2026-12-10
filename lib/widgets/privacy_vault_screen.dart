@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:watsapp_status_sever/functions/vault_media_item.dart';
+import 'package:watsapp_status_sever/providers/status_provider.dart';
 import 'package:watsapp_status_sever/screens/setup_pin_screen.dart';
 import 'package:watsapp_status_sever/screens/unlock_vault_screen.dart';
 import 'package:watsapp_status_sever/services/privacy_vault_helper.dart';
@@ -135,16 +137,31 @@ class _PrivacyVaultScreenState extends State<PrivacyVaultScreen> {
     VaultMediaAction action,
   ) async {
     if (_isProcessing) return;
+    final statusProvider = context.read<StatusProvider>();
     if (action == VaultMediaAction.delete && !await _confirmDelete(item)) {
       return;
     }
 
     setState(() => _isProcessing = true);
-    late final VaultActionResult result;
+    late VaultActionResult result;
     try {
       result = action == VaultMediaAction.moveOut
-          ? await _helper.moveOutToGallery(item)
+          ? await _helper.moveOutToSavedMedia(item)
           : await _helper.deleteItem(item);
+      if (action == VaultMediaAction.moveOut && result.succeeded) {
+        try {
+          await statusProvider.refreshSavedStatuses();
+        } catch (error, stackTrace) {
+          debugPrint(
+            'Could not refresh Saved Media after Vault restore: '
+            '$error\n$stackTrace',
+          );
+          result = const VaultActionResult(
+            succeeded: true,
+            message: 'Moved to Saved Media. Reopen the list to refresh it.',
+          );
+        }
+      }
     } catch (error, stackTrace) {
       debugPrint('Could not complete Vault action: $error\n$stackTrace');
       result = const VaultActionResult(
@@ -224,10 +241,8 @@ class _PrivacyVaultScreenState extends State<PrivacyVaultScreen> {
     return ListView.separated(
       padding: EdgeInsets.symmetric(horizontal: r.horizontalPadding),
       itemCount: _items.length,
-      separatorBuilder: (_, _) => Divider(
-        color: AppColors.border.withValues(alpha: 0.6),
-        height: 1,
-      ),
+      separatorBuilder: (_, _) =>
+          Divider(color: AppColors.border.withValues(alpha: 0.6), height: 1),
       itemBuilder: (context, index) {
         final item = _items[index];
         return PrivacyVaultMediaTile(
