@@ -87,9 +87,11 @@ class AutoSaveService {
         }
 
         final identifier = _identifier(status);
+        final fileIdentifier = _fileIdentifier(status, fileStat);
         final legacyPrefix =
             '${status.source.name}|${File(status.path).absolute.path}|';
         if (alreadySaved.contains(identifier) ||
+            alreadySaved.contains(fileIdentifier) ||
             alreadySaved.any(
               (savedIdentifier) => savedIdentifier.startsWith(legacyPrefix),
             )) {
@@ -97,8 +99,13 @@ class AutoSaveService {
         }
 
         await _saveToDestination(status, settings.saveDestination);
-        await _settingsService.addAutoSavedIdentifier(identifier);
-        alreadySaved.add(identifier);
+        await _settingsService.addAutoSavedIdentifiers([
+          identifier,
+          fileIdentifier,
+        ]);
+        alreadySaved
+          ..add(identifier)
+          ..add(fileIdentifier);
         savedCount++;
       } catch (error, stackTrace) {
         failedCount++;
@@ -126,5 +133,11 @@ class AutoSaveService {
 
   String _identifier(StatusItem status) {
     return 'v2|${status.source.name}|${status.id}';
+  }
+
+  String _fileIdentifier(StatusItem status, FileStat stat) {
+    return 'file-v1|${status.source.name}|'
+        '${status.fileName.toLowerCase()}|${stat.size}|'
+        '${stat.modified.microsecondsSinceEpoch}';
   }
 }

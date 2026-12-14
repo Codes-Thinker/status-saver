@@ -111,6 +111,10 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
   Widget build(BuildContext context) {
     final r = Responsive(context);
     final isLockedOut = _lockoutSeconds > 0;
+    final hasStatusMessage = isLockedOut || _errorText != null;
+    final subtitle = isLockedOut
+        ? 'Too many attempts. Wait ${_lockoutSeconds}s.'
+        : _errorText ?? 'Enter your 4-digit PIN to unlock';
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBg,
@@ -135,9 +139,10 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
               SizedBox(height: r.dp(18)),
               VaultHeader(
                 title: 'Enter your PIN',
-                subtitle: isLockedOut
-                    ? 'Too many attempts. Wait ${_lockoutSeconds}s.'
-                    : 'Enter your 4-digit PIN to unlock',
+                subtitle: subtitle,
+                subtitleColor: hasStatusMessage
+                    ? const Color(0xFFDC2626)
+                    : null,
               ),
               SizedBox(height: r.dp(24)),
               VaultPinIndicator(
@@ -155,16 +160,6 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                           child: const CircularProgressIndicator(
                             strokeWidth: 2,
                             color: AppColors.primary,
-                          ),
-                        )
-                      : _errorText != null
-                      ? Text(
-                          _errorText!,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: const Color(0xFFDC2626),
-                            fontSize: r.sp(12),
-                            fontWeight: FontWeight.w600,
                           ),
                         )
                       : null,

@@ -5,12 +5,14 @@ import 'package:watsapp_status_sever/utils/responsive.dart';
 class VaultHeader extends StatelessWidget {
   final String title;
   final String subtitle;
+  final Color? subtitleColor;
   final bool isUnlocked;
 
   const VaultHeader({
     super.key,
     required this.title,
     required this.subtitle,
+    this.subtitleColor,
     this.isUnlocked = false,
   });
 
@@ -48,7 +50,7 @@ class VaultHeader extends StatelessWidget {
           subtitle,
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: AppColors.textSecondary,
+            color: subtitleColor ?? AppColors.textSecondary,
             fontSize: r.sp(13),
             fontWeight: FontWeight.w500,
           ),

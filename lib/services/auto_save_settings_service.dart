@@ -50,9 +50,13 @@ class AutoSaveSettingsService {
   }
 
   Future<void> addAutoSavedIdentifier(String identifier) async {
+    await addAutoSavedIdentifiers([identifier]);
+  }
+
+  Future<void> addAutoSavedIdentifiers(Iterable<String> newIdentifiers) async {
     final preferences = await _loadPreferences();
     final identifiers = await loadAutoSavedIdentifiers();
-    identifiers.add(identifier);
+    identifiers.addAll(newIdentifiers);
     final saved = await preferences.setStringList(
       _savedIdentifiersKey,
       identifiers.toList(),

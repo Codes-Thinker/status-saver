@@ -57,6 +57,55 @@ void main() {
     expect(exporter.savedPaths, [photo.path]);
   });
 
+  test(
+    'skips a previously saved status found through a different path',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await SharedPreferences.getInstance();
+      final root = await Directory.systemTemp.createTemp(
+        'auto_save_duplicate_path_test_',
+      );
+      addTearDown(() async {
+        if (await root.exists()) await root.delete(recursive: true);
+      });
+
+      final firstFile = File('${root.path}/whatsapp/status.jpg');
+      final secondFile = File('${root.path}/android_media/status.jpg');
+      await firstFile.parent.create(recursive: true);
+      await secondFile.parent.create(recursive: true);
+      await firstFile.writeAsBytes([1, 2, 3]);
+      await secondFile.writeAsBytes([1, 2, 3]);
+      final timestamp = DateTime(2026, 1, 1);
+      await firstFile.setLastModified(timestamp);
+      await secondFile.setLastModified(timestamp);
+
+      final exporter = _RecordingExporter();
+      final settings = AutoSaveSettingsService(preferences: preferences);
+      await settings.saveSettings(
+        const AutoSaveSettings(autoSaveEnabled: true),
+      );
+      final firstService = AutoSaveService(
+        settingsService: settings,
+        statusExportService: exporter,
+      );
+      final secondService = AutoSaveService(
+        settingsService: settings,
+        statusExportService: exporter,
+      );
+
+      final firstRun = await firstService.saveStatuses([
+        _status(firstFile, MediaType.photo),
+      ]);
+      final secondRun = await secondService.saveStatuses([
+        _status(secondFile, MediaType.photo),
+      ]);
+
+      expect(firstRun.savedCount, 1);
+      expect(secondRun.savedCount, 0);
+      expect(exporter.savedPaths, [firstFile.path]);
+    },
+  );
+
   test('recognizes auto-saved identifiers from the previous format', () async {
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();

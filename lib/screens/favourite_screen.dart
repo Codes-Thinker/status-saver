@@ -27,6 +27,11 @@ class FavoritesScreen extends StatelessWidget {
     if (context.mounted) _showSnack(context, result.message);
   }
 
+  Future<void> _saveToGallery(BuildContext context, StatusItem item) async {
+    final result = await _statusExportService.saveStatus(item);
+    if (context.mounted) _showSnack(context, result.message);
+  }
+
   Future<void> _moveToVault(
     BuildContext context,
     StatusProvider provider,
@@ -131,6 +136,8 @@ class FavoritesScreen extends StatelessWidget {
                             initialIndex: index,
                           ),
                           onShare: () => _shareStatus(itemContext, item),
+                          onSaveToGallery: () =>
+                              _saveToGallery(itemContext, item),
                           onFavorite: () async {
                             try {
                               await statusProvider.toggleFavorite(item.id);

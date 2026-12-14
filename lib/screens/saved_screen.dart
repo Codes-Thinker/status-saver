@@ -34,6 +34,11 @@ class _SavedScreenState extends State<SavedScreen> {
     if (mounted) _showSnack(result.message);
   }
 
+  Future<void> _saveToGallery(StatusItem item) async {
+    final result = await _statusExportService.saveStatus(item);
+    if (mounted) _showSnack(result.message);
+  }
+
   Future<void> _moveToVault(StatusProvider provider, StatusItem item) async {
     try {
       await provider.moveToVault(item.id);
@@ -117,6 +122,7 @@ class _SavedScreenState extends State<SavedScreen> {
                             initialIndex: index,
                           ),
                           onShare: () => _shareStatus(item),
+                          onSaveToGallery: () => _saveToGallery(item),
                           onFavorite: () async {
                             try {
                               final isFavorite = await statusProvider

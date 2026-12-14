@@ -204,14 +204,6 @@ class StatusProvider extends ChangeNotifier {
       }
       _applySavedItem(item, savedItem);
       notifyListeners();
-
-      try {
-        await _statusExportService.saveStatus(item);
-      } catch (error, stackTrace) {
-        debugPrint(
-          'Could not export saved status to Gallery: $error\n$stackTrace',
-        );
-      }
       return const StatusExportResult(
         ok: true,
         message: 'Saved to Saved Media',
