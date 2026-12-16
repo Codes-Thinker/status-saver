@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:watsapp_status_sever/services/vault_services.dart';
 import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/utils/responsive.dart';
-import 'package:watsapp_status_sever/widgets/forget_pin_header.dart';
 import 'package:watsapp_status_sever/widgets/vault_header.dart';
 import 'package:watsapp_status_sever/widgets/vault_indicator_pin.dart';
 import 'package:watsapp_status_sever/widgets/vault_numeric_keyboard.dart';
@@ -91,16 +90,6 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
     });
   }
 
-  Future<void> _onForgotPin() async {
-    if (_verifying) return;
-    final resetDone = await showForgotPinResetDialog(
-      context: context,
-      vaultService: widget.vaultService,
-    );
-    if (!mounted || !resetDone) return;
-    Navigator.of(context).pop(false);
-  }
-
   @override
   void dispose() {
     _cooldownTimer?.cancel();
@@ -170,17 +159,6 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                 enabled: !_verifying && !isLockedOut,
                 onDigitPressed: _onDigit,
                 onBackspacePressed: _onBackspace,
-              ),
-              TextButton(
-                onPressed: _onForgotPin,
-                child: Text(
-                  'Forgot PIN?',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: r.sp(13),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
               ),
               SizedBox(height: r.dp(8)),
             ],

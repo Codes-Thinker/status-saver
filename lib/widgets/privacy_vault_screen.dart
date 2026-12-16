@@ -80,23 +80,6 @@ class _PrivacyVaultScreenState extends State<PrivacyVaultScreen> {
       return;
     }
 
-    // Agar user ne "Forgot PIN?" se reset kiya to dobara SetupPinScreen dikhayein
-    final pinStillExists = await _vaultService.hasPinCreated();
-    if (!mounted) return;
-    if (!pinStillExists) {
-      final createdAfterReset = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          builder: (_) => SetupPinScreen(vaultService: _vaultService),
-        ),
-      );
-      if (!mounted) return;
-      if (createdAfterReset == true) {
-        setState(() => _unlocked = true);
-        await _refreshItems();
-        return;
-      }
-    }
-
     Navigator.of(context).pop();
   }
 

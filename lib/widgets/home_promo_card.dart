@@ -31,7 +31,7 @@ class _HomeTopCardState extends State<HomeTopCard> {
       tag: 'WHATSAPP BUSINESS',
       title: 'WhatsApp Business\nStatus Saver',
       subtitle: 'View and save business statuses',
-      imagePath: 'assets/watsppbussine.webp',
+      imagePath: 'assets/wb.webp',
       onTap: (context, _) => Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) =>
@@ -43,7 +43,7 @@ class _HomeTopCardState extends State<HomeTopCard> {
       tag: 'WHATSAPP STATUS',
       title: 'Save WhatsApp\nStatuses',
       subtitle: 'View and save photos and videos',
-      imagePath: 'assets/watspp.webp',
+      imagePath: 'assets/w1.webp',
       onTap: (context, _) => Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) =>
@@ -55,7 +55,7 @@ class _HomeTopCardState extends State<HomeTopCard> {
       tag: 'TEXT STATUS MAKER',
       title: 'Create a Text\nStatus',
       subtitle: 'Choose a design and share it',
-      imagePath: 'assets/textmaker.webp',
+      imagePath: 'assets/ts.webp',
       onTap: (context, _) => Navigator.of(
         context,
       ).push(MaterialPageRoute(builder: (_) => const TextStatusMakerScreen())),
@@ -64,7 +64,7 @@ class _HomeTopCardState extends State<HomeTopCard> {
       tag: 'PRIVATE VAULT',
       title: 'Private & Secure\nVault',
       subtitle: 'Keep saved media protected',
-      imagePath: 'assets/privatevault.webp',
+      imagePath: 'assets/ls.webp',
       onTap: (context, _) {
         Navigator.of(
           context,
@@ -75,14 +75,14 @@ class _HomeTopCardState extends State<HomeTopCard> {
       tag: 'SAVED MEDIA',
       title: 'Saved Media\nLibrary',
       subtitle: 'View and share saved photos and videos',
-      imagePath: 'assets/savedmedia.webp',
+      imagePath: 'assets/save.webp',
       onTap: (_, navProvider) => navProvider.setIndex(1),
     ),
     AutoBannerItem(
       tag: 'FAVORITES',
       title: 'Your Favorite\nStatuses',
       subtitle: 'Open your favorited saved media',
-      imagePath: 'assets/favourite.webp',
+      imagePath: 'assets/fv.webp',
       onTap: (_, navProvider) => navProvider.setIndex(2),
     ),
   ];

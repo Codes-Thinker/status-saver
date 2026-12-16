@@ -17,6 +17,7 @@ void main() {
         ),
       );
       await _pumpUnlockScreen(tester, service);
+      expect(find.text('Forgot PIN?'), findsNothing);
 
       final helper = tester.widget<Text>(
         find.text('Enter your 4-digit PIN to unlock'),

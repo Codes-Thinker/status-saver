@@ -140,7 +140,7 @@ class _MoreScreenState extends State<MoreScreen> {
 
                 SettingsOptionTile(
                   icon: CupertinoIcons.archivebox,
-                  iconColor: AppColors.savedBlue,
+                  iconColor: AppColors.primary,
                   title: 'Storage',
                   subtitle: _storageSummary,
                   onTap: _openStorageCleanup,
@@ -156,7 +156,7 @@ class _MoreScreenState extends State<MoreScreen> {
 
                 SettingsOptionTile(
                   icon: CupertinoIcons.lock_fill,
-                  iconColor: AppColors.vaultAmber,
+                  iconColor: AppColors.primary,
                   title: 'Private Vault',
                   subtitle: 'Hide & protect with PIN',
                   onTap: () => Navigator.of(context).push(
@@ -176,7 +176,7 @@ class _MoreScreenState extends State<MoreScreen> {
 
                 SettingsOptionTile(
                   icon: CupertinoIcons.textformat,
-                  iconColor: AppColors.makerPurple,
+                  iconColor: AppColors.primary,
                   title: 'Text Status Maker',
                   subtitle: 'Create your own status',
                   onTap: () => Navigator.of(context).push(
@@ -196,7 +196,7 @@ class _MoreScreenState extends State<MoreScreen> {
 
                 SettingsOptionTile(
                   icon: CupertinoIcons.headphones,
-                  iconColor: AppColors.savedBlue,
+                  iconColor: AppColors.primary,
                   title: SupportContent.screenTitle,
                   subtitle: SupportContent.contactSubtitle,
                   onTap: () => Navigator.of(context).push(

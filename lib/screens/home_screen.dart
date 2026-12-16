@@ -78,7 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 DashboardFeatureCard(
                   title: 'WhatsApp Status',
                   subtitle: 'View & Save',
-                  imagePath: 'assets/featurecrad/image.png_1b535fd0.jpg',
+                  imagePath: 'assets/featurecrad/watss.webp',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const StatusBrowserScreen(
@@ -90,7 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 DashboardFeatureCard(
                   title: 'WhatsApp Business',
                   subtitle: 'Business Media',
-                  imagePath: 'assets/featurecrad/image.png_b701b42a.jpg',
+                  imagePath: 'assets/featurecrad/bbb.webp',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const StatusBrowserScreen(
@@ -102,7 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 DashboardFeatureCard(
                   title: 'Private Vault',
                   subtitle: 'PIN Protected',
-                  imagePath: 'assets/featurecrad/pvv.webp',
+                  imagePath: 'assets/featurecrad/lock.webp',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const PrivacyVaultScreen(),
@@ -112,7 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 DashboardFeatureCard(
                   title: 'Text Status Maker',
                   subtitle: 'Create & Share',
-                  imagePath: 'assets/featurecrad/stt.webp',
+                  imagePath: 'assets/featurecrad/st.webp',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const TextStatusMakerScreen(),
@@ -122,7 +122,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 DashboardFeatureCard(
                   title: 'Favorites',
                   subtitle: 'Your favorite statuses',
-                  imagePath: 'assets/featurecrad/image.png_4fb00592.jpg',
+                  imagePath: 'assets/featurecrad/fav.webp',
                   onTap: () => context.read<NavigationProvider>().setIndex(2),
                 ),
               ],

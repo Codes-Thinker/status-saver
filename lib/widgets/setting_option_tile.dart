@@ -35,7 +35,7 @@ class SettingsOptionTile extends StatelessWidget {
               width: r.dp(40),
               height: r.dp(45),
               decoration: BoxDecoration(
-                color: AppColors.surfaceLight,
+                color: AppColors.primary.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: iconColor, size: r.dp(20)),

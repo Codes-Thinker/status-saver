@@ -6,7 +6,7 @@ import 'package:watsapp_status_sever/utils/app_colors.dart';
 import 'package:watsapp_status_sever/widgets/home_promo_card.dart';
 
 void main() {
-  testWidgets('shows the WhatsApp Business promo on its original image', (
+  testWidgets('home promos use their matching images', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -18,13 +18,15 @@ void main() {
     );
     await tester.pump();
 
-    final imagePaths = tester
-        .widgetList<Image>(find.byType(Image))
-        .map((image) => image.image)
-        .whereType<AssetImage>()
-        .map((image) => image.assetName);
-
-    expect(imagePaths, contains('assets/watsppbussine.webp'));
+    const imagePaths = [
+      'assets/wb.webp',
+      'assets/w1.webp',
+      'assets/ts.webp',
+      'assets/ls.webp',
+      'assets/save.webp',
+      'assets/fv.webp',
+    ];
+    expect(_visibleAssetPaths(tester), contains(imagePaths.first));
     final titleFinder = find.text('WhatsApp Business\nStatus Saver');
     expect(titleFinder, findsOneWidget);
     expect(
@@ -36,6 +38,13 @@ void main() {
         .widgetList<Stack>(find.byType(Stack))
         .firstWhere((stack) => stack.children.any((child) => child is Image));
     expect(promoStack.children, hasLength(2));
+
+    final pageDots = find.byType(AnimatedContainer);
+    for (var index = 1; index < imagePaths.length; index++) {
+      await tester.tap(pageDots.at(index));
+      await tester.pumpAndSettle();
+      expect(_visibleAssetPaths(tester), contains(imagePaths[index]));
+    }
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -102,4 +111,13 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     navigationProvider.dispose();
   });
+}
+
+Set<String> _visibleAssetPaths(WidgetTester tester) {
+  return tester
+      .widgetList<Image>(find.byType(Image))
+      .map((image) => image.image)
+      .whereType<AssetImage>()
+      .map((image) => image.assetName)
+      .toSet();
 }

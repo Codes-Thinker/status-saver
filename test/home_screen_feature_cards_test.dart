@@ -32,11 +32,11 @@ void main() {
     expect(
       featureImagePaths,
       containsAll([
-        'assets/featurecrad/image.png_1b535fd0.jpg',
-        'assets/featurecrad/image.png_b701b42a.jpg',
-        'assets/featurecrad/pvv.webp',
-        'assets/featurecrad/stt.webp',
-        'assets/featurecrad/image.png_4fb00592.jpg',
+        'assets/featurecrad/watss.webp',
+        'assets/featurecrad/bbb.webp',
+        'assets/featurecrad/lock.webp',
+        'assets/featurecrad/st.webp',
+        'assets/featurecrad/fav.webp',
       ]),
     );
     expect(find.text('WhatsApp Status'), findsOneWidget);

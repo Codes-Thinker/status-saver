@@ -151,12 +151,6 @@ class VaultService {
     );
   }
 
-  Future<void> resetPin() async {
-    await _secureStorage.delete(key: _keyPinHash);
-    await _secureStorage.delete(key: _keyPinSalt);
-    await _resetAttemptState();
-  }
-
   Future<Directory> getVaultDirectory() async {
     final baseDir = await _getSupportDirectory();
     final vaultDir = Directory('${baseDir.path}/$_vaultFolderName');
